@@ -1,0 +1,16 @@
+﻿using API.Models.RequestModels;
+using API.Models.ResponseModels;
+using AutoMapper;
+using DAL.Models;
+
+namespace API.Models.Mapper
+{
+    public class AutoMapperProfile : Profile
+    {
+        public AutoMapperProfile()
+        {
+            CreateMap<UserResponseModel, User>().ReverseMap();
+            CreateMap<UserRequestModel, User>().ReverseMap();
+        }
+    }
+}
