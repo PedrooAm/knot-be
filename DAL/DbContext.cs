@@ -2,12 +2,12 @@
 using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 
+
 namespace DAL
 {
     public class DbContext(DbContextOptions<DbContext> options) : Microsoft.EntityFrameworkCore.DbContext(options)
-    {
-        public DbSet<User> Users { get; set; }
-
+    { 
+        public DbSet<User> User { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
