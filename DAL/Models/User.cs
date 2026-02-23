@@ -2,10 +2,14 @@
 {
     public class User : BaseEntity
     {
+        public int UserId { get; set; } //PK
         public required string Name { get; set; }
         public required string Email { get; set; }
         public required string Password { get; set; }
         public required byte[] PasswordHash { get; set; }
         public required byte[] PasswordSalt { get; set; }
+        
+        public required string Initials  {get; set;}
+        public required string Color { get; set; }
     }
 }
