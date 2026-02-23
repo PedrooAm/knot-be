@@ -10,11 +10,14 @@ public class Item : BaseEntity
     public bool? IsOptional { get; set; }
     public bool? HasAccepted { get; set; }
     
-    public required int AssignedUserId {get; set;}
+    public required Guid AssignedUserId {get; set;}
+    public User? AssignedUser { get; set; }
     
-    [ForeignKey(nameof(EventId))]
+    public required Guid EventId { get; set; }
     public Event? Event { get; set; }
-    public  required int EventId { get; set; }
+    
+    
+    
     
      
    

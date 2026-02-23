@@ -13,5 +13,10 @@ namespace DAL.Configurations
             builder.Property(b => b.CreatedAt).HasDefaultValueSql("getutcdate()");
             builder.Property(b => b.ModifiedAt).HasDefaultValueSql("getutcdate()");
         }
+
+
+       
+        
     }
+    
 }
