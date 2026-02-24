@@ -2,7 +2,10 @@
 {
     public class User : BaseEntity
     {
-        public ICollection<Item>? Items { get; set; }
+        public ICollection<Item>? CreatedItems { get; set; }
+        public ICollection<Item>? AssignedItems { get; set; }
+        public ICollection<Event>? CreatedEvents { get; set; }
+        public ICollection<EventParticipant>? Participants { get; set; }
         public required string Name { get; set; }
         public required string Email { get; set; }
         public required string Password { get; set; }

@@ -52,38 +52,43 @@ namespace DAL.Migrations
                 {
                     b.HasBaseType("DAL.Models.BaseEntity");
 
-                    b.Property<bool?>("CanGuestsInvite")
+                    b.Property<bool>("CanGuestsInvite")
                         .HasColumnType("bit");
 
-                    b.Property<int>("Capacity")
+                    b.Property<int?>("Capacity")
                         .HasColumnType("int");
+
+                    b.Property<Guid>("CreatorUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool?>("IsPrivate")
+                    b.Property<bool>("IsPrivate")
                         .HasColumnType("bit");
 
                     b.Property<string>("Location")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
-                    b.Property<decimal>("PricePerPerson")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<decimal?>("PricePerPerson")
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
+                    b.HasIndex("CreatorUserId");
 
                     b.ToTable("Events");
                 });
@@ -95,15 +100,12 @@ namespace DAL.Migrations
                     b.Property<Guid>("EventId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("EventId1")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<bool?>("HasAccepted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<bool?>("IsManager")
+                    b.Property<bool>("IsManager")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
@@ -112,8 +114,6 @@ namespace DAL.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasIndex("EventId");
-
-                    b.HasIndex("EventId1");
 
                     b.HasIndex("UserId");
 
@@ -127,7 +127,10 @@ namespace DAL.Migrations
                     b.Property<int>("Amount")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("AssignedUserId")
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatorUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EventId")
@@ -136,7 +139,7 @@ namespace DAL.Migrations
                     b.Property<bool?>("HasAccepted")
                         .HasColumnType("bit");
 
-                    b.Property<bool?>("IsOptional")
+                    b.Property<bool>("IsOptional")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
@@ -144,6 +147,8 @@ namespace DAL.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasIndex("AssignedUserId");
+
+                    b.HasIndex("CreatorUserId");
 
                     b.HasIndex("EventId");
 
@@ -161,7 +166,8 @@ namespace DAL.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Initials")
                         .IsRequired()
@@ -191,22 +197,29 @@ namespace DAL.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("DAL.Models.Event", b =>
+                {
+                    b.HasOne("DAL.Models.User", "CreatorUser")
+                        .WithMany("CreatedEvents")
+                        .HasForeignKey("CreatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatorUser");
+                });
+
             modelBuilder.Entity("DAL.Models.EventParticipant", b =>
                 {
                     b.HasOne("DAL.Models.Event", "Event")
-                        .WithMany()
+                        .WithMany("Participants")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("DAL.Models.Event", null)
-                        .WithMany("Participants")
-                        .HasForeignKey("EventId1");
-
                     b.HasOne("DAL.Models.User", "User")
-                        .WithMany()
+                        .WithMany("Participants")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Event");
@@ -217,9 +230,14 @@ namespace DAL.Migrations
             modelBuilder.Entity("DAL.Models.Item", b =>
                 {
                     b.HasOne("DAL.Models.User", "AssignedUser")
-                        .WithMany("Items")
+                        .WithMany("AssignedItems")
                         .HasForeignKey("AssignedUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DAL.Models.User", "CreatorUser")
+                        .WithMany("CreatedItems")
+                        .HasForeignKey("CreatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("DAL.Models.Event", "Event")
@@ -229,6 +247,8 @@ namespace DAL.Migrations
                         .IsRequired();
 
                     b.Navigation("AssignedUser");
+
+                    b.Navigation("CreatorUser");
 
                     b.Navigation("Event");
                 });
@@ -242,7 +262,13 @@ namespace DAL.Migrations
 
             modelBuilder.Entity("DAL.Models.User", b =>
                 {
-                    b.Navigation("Items");
+                    b.Navigation("AssignedItems");
+
+                    b.Navigation("CreatedEvents");
+
+                    b.Navigation("CreatedItems");
+
+                    b.Navigation("Participants");
                 });
 #pragma warning restore 612, 618
         }

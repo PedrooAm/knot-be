@@ -12,13 +12,12 @@ public class Event : BaseEntity
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
 
-    public int Capacity { get; set; }
-    public decimal PricePerPerson { get; set; }
+    public int? Capacity { get; set; }
+    public decimal? PricePerPerson { get; set; }
 
-    public bool? IsPrivate { get; set; }           
-    public bool? CanGuestsInvite { get; set; }    
-
-   
-    public Guid UserId { get; set; }
+    public bool IsPrivate { get; set; }           
+    public bool CanGuestsInvite { get; set; }    
     
+    public Guid CreatorUserId { get; set; }
+    public User? CreatorUser { get; set; }
 }

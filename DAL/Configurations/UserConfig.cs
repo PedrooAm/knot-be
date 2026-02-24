@@ -9,6 +9,12 @@ namespace DAL.Configurations
     {
         public void Configure(EntityTypeBuilder<User> builder)
         {
+            builder.Property(u => u.Email).HasMaxLength(100)
+                .IsRequired();
+            
+            builder.Property(u => u.Password)
+                .IsRequired();
+            
             //to store the initials as char
             builder.Property(x => x.Initials)
                 .IsRequired()
