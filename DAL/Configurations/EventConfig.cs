@@ -12,7 +12,6 @@ namespace DAL.Configurations
                 .WithMany(u => u.CreatedEvents)
                 .HasForeignKey(e => e.CreatorUserId)
                 .OnDelete(DeleteBehavior.Restrict);
-
             
             builder.Property(e => e.Title).IsRequired().HasMaxLength(255);
             builder.Property(e => e.Description).IsRequired().HasMaxLength(255);

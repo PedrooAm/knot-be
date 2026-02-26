@@ -14,10 +14,11 @@ namespace DAL.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(x => x.Event)
-                .WithMany()
-                .HasForeignKey(x => x.EventId);    
+                .WithMany(x =>x.Participants)
+                .HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
                 
-            builder.Property(ep => ep.HasAccepted).HasDefaultValue(false).IsRequired(false);
+            builder.Property(ep => ep.HasAccepted).HasDefaultValue(null).IsRequired(false);
             builder.Property(ep => ep.IsManager).HasDefaultValue(false);
         }
     }

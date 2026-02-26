@@ -1,7 +1,6 @@
 using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace DAL.Configurations
 {
@@ -9,17 +8,23 @@ namespace DAL.Configurations
     {
         public void Configure(EntityTypeBuilder<Item> builder)
         {
-            //User 
-            builder
-                .HasOne(x => x.AssignedUser)
-                .WithMany(u => u.Items)
-                .HasForeignKey(f => f.AssignedUserId);
+            builder.HasOne(x => x.AssignedUser)
+                .WithMany(u => u.AssignedItems)
+                .HasForeignKey(x => x.AssignedUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired(false);
             
-            //Event
-            builder 
-                .HasOne(x => x.Event)
+            builder.HasOne(i => i.CreatorUser)
+                .WithMany(u => u.CreatedItems)
+                .HasForeignKey(i => i.CreatorUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired();
+            
+            builder.HasOne(f => f.Event)
                 .WithMany(e => e.Items)
-                .HasForeignKey(f => f.EventId);
-        }
+                .HasForeignKey(f => f.EventId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
+        }   
     }
 }

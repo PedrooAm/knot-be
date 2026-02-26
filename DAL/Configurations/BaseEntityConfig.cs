@@ -9,14 +9,8 @@ namespace DAL.Configurations
         public void Configure(EntityTypeBuilder<BaseEntity> builder)
         {
             builder.UseTpcMappingStrategy();
-
             builder.Property(b => b.CreatedAt).HasDefaultValueSql("getutcdate()");
             builder.Property(b => b.ModifiedAt).HasDefaultValueSql("getutcdate()");
         }
-
-
-       
-        
     }
-    
 }

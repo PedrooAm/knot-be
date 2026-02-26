@@ -173,7 +173,7 @@ namespace DAL.Migrations
                         .IsRequired()
                         .HasColumnType("char(2)");
 
-                    b.Property<bool?>("IsAdmin")
+                    b.Property<bool>("IsAdmin")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
