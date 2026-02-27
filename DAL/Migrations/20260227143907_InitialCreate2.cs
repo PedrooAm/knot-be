@@ -71,7 +71,7 @@ namespace DAL.Migrations
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "getutcdate()"),
                     ModifiedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "getutcdate()"),
-                    HasAccepted = table.Column<bool>(type: "bit", nullable: true, defaultValue: false),
+                    HasAccepted = table.Column<bool>(type: "bit", nullable: true),
                     IsManager = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
@@ -105,9 +105,9 @@ namespace DAL.Migrations
                     Amount = table.Column<int>(type: "int", nullable: false),
                     IsOptional = table.Column<bool>(type: "bit", nullable: false),
                     HasAccepted = table.Column<bool>(type: "bit", nullable: true),
-                    AssignedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    CreatorUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    CreatorUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    AssignedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {

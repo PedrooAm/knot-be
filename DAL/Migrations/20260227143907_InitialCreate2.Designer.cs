@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DAL.Migrations
 {
     [DbContext(typeof(DbContext))]
-    [Migration("20260227110152_InitialCreate2")]
+    [Migration("20260227143907_InitialCreate2")]
     partial class InitialCreate2
     {
         /// <inheritdoc />
@@ -104,9 +104,7 @@ namespace DAL.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool?>("HasAccepted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsManager")
                         .ValueGeneratedOnAdd()
