@@ -1,5 +1,4 @@
 namespace DAL.Models;
-
 public class EventParticipant : BaseEntity
 {
     public bool? HasAccepted { get; set; } 

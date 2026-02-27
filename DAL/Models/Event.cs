@@ -1,5 +1,4 @@
 namespace DAL.Models;
-
 public class Event : BaseEntity
 { 
     public required string Title { get; set; }

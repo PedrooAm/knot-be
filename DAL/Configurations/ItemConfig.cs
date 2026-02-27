@@ -2,8 +2,8 @@ using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DAL.Configurations
-{
+namespace DAL.Configurations;
+
     public class ItemConfig : IEntityTypeConfiguration<Item>
     {
         public void Configure(EntityTypeBuilder<Item> builder)
@@ -27,4 +27,3 @@ namespace DAL.Configurations
                 .IsRequired();
         }   
     }
-}

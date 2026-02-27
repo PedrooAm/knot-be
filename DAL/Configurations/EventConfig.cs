@@ -2,8 +2,8 @@ using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DAL.Configurations
-{
+namespace DAL.Configurations;
+
     public class EventConfig : IEntityTypeConfiguration<Event>
     {
         public void Configure(EntityTypeBuilder<Event> builder)
@@ -19,4 +19,3 @@ namespace DAL.Configurations
             builder.Property(e => e.PricePerPerson).HasColumnType("decimal(18, 2)");
         }
     }
-}

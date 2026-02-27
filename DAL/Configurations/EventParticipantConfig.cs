@@ -2,8 +2,7 @@ using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DAL.Configurations
-{
+namespace DAL.Configurations;
     public class EventParticipantConfig : IEntityTypeConfiguration<EventParticipant>
     {
         public void Configure(EntityTypeBuilder<EventParticipant> builder)
@@ -22,4 +21,3 @@ namespace DAL.Configurations
             builder.Property(ep => ep.IsManager).HasDefaultValue(false);
         }
     }
-}

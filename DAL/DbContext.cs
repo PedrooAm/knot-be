@@ -2,8 +2,7 @@
 using DAL.Models;
 using Microsoft.EntityFrameworkCore; 
 
-namespace DAL
-{ 
+namespace DAL;
     public class DbContext(DbContextOptions<DbContext> options) : Microsoft.EntityFrameworkCore.DbContext(options)
     {
         public DbSet<User> Users { get; set; }
@@ -17,4 +16,4 @@ namespace DAL
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         }
     }
-}
+
