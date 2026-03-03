@@ -56,8 +56,8 @@ namespace API.Controllers
         public async Task<IActionResult> GetAll()
         {
             var entities = await GenericBusiness.GetAll();
-            
-            return Ok(entities);
+            var response = Mapper.Map<IEnumerable<TResponseModel>>(entities);
+            return Ok(response);
         }
 
         //GET ALL ENTITIES
@@ -70,8 +70,8 @@ namespace API.Controllers
         public async Task<IActionResult> GetAllFiltered([FromQuery] TFilter filter)
         {
             var entities = await GenericBusiness.GetBySearchModel(filter);
-            
-            return Ok(entities);
+            var response = Mapper.Map<IEnumerable<TResponseModel>>(entities);
+            return Ok(response);
         }
 
         //CREATE ENTITY

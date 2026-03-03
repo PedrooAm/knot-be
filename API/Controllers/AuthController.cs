@@ -18,9 +18,9 @@ namespace API.Controllers
         : ControllerBase
     {
         [HttpPost("register")]
-        public async Task<ActionResult<RegisterResponseModel>> Register([FromBody] UserRequestModel user)
+        public async Task<ActionResult<RegisterResponseModel>> Register([FromBody] AuthRequestModel auth)
         {
-            var getUser = await userService.GetUserByEmail(user.Email);
+            var getUser = await userService.GetUserByEmail(auth.Email);
 
             if (getUser != null)
             {
@@ -31,23 +31,23 @@ namespace API.Controllers
 
             else
             {
-                CreatePasswordHash(user.Password, out byte[] passwordHash, out byte[] passwordSalt);
+                CreatePasswordHash(auth.Password, out byte[] passwordHash, out byte[] passwordSalt);
 
-                user.PasswordSalt = passwordSalt;
-                user.PasswordHash = passwordHash;
+                auth.PasswordSalt = passwordSalt;
+                auth.PasswordHash = passwordHash;
 
-                var u = mapper.Map<User>(user);
+                var u = mapper.Map<User>(auth);
 
                 await userService.Insert(u);
 
-                var loginResult = await Login(new LoginRequestModel() { Email = user.Email, Password = user.Password });
+                var loginResult = await Login(new LoginRequestModel() { Email = auth.Email, Password = auth.Password });
 
                 var token = ((LoginResponseModel)((ObjectResult)loginResult.Result!).Value!).Token;
 
                 RegisterResponseModel responseModel = new RegisterResponseModel()
                 {
-                    PasswordHash = user.PasswordHash,
-                    PasswordSalt = user.PasswordSalt,
+                    PasswordHash = auth.PasswordHash,
+                    PasswordSalt = auth.PasswordSalt,
                     Token = token
                 };
 

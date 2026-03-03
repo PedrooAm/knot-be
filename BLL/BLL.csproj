@@ -10,4 +10,8 @@
     <ProjectReference Include="..\DAL\DAL.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="Interfaces\IEntitiesServiceDto.cs" />
+  </ItemGroup>
+
 </Project>

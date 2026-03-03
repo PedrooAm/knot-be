@@ -9,6 +9,13 @@ namespace BLL.Implementations
     public class UserService(IRepository<User> repository)
         : EntitiesService<User, BaseSearchModel<User>>(repository), IUserService
     {
+        private static readonly string[] Colors = 
+        {
+            "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8",
+            "#F7DC6F", "#BB8FCE", "#85C1E2", "#F8B88B", "#A3E4D7",
+            "#FFB6C1", "#87CEEB", "#DDA0DD", "#F0E68C", "#20B2AA"
+        };
+
         protected override async Task<bool> Validate(User user)
         {
             if (await Repository.AnyWhere(b => b.Email == user.Email && b.Id != user.Id))
@@ -19,9 +26,55 @@ namespace BLL.Implementations
             return true;
         }
 
+        public override async Task Insert(User entity, CancellationTokenSource? token = null)
+        {
+            entity.Initials = GenerateInitials(entity.Name);
+            
+            entity.Color = AssignColor();
+            
+            await base.Insert(entity, token);
+        }
+        private string GenerateInitials(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return "U";
+
+            var parts = name.Trim().Split(' ');
+            var initials = "";
+
+            foreach (var part in parts)
+            {
+                if (!string.IsNullOrWhiteSpace(part))
+                {
+                    initials += part[0].ToString().ToUpper();
+                    if (initials.Length >= 2)
+                        break;
+                }
+            }
+
+            return string.IsNullOrEmpty(initials) ? "U" : initials;
+        }
+
+        private string AssignColor()
+        {
+            return Colors[new Random().Next(Colors.Length)];
+        }
+
         public async Task<User?> GetUserByEmail(string email)
         {
             return await Repository.GetSingleWhere(b => b.Email == email);
+        }
+
+        public async Task Update(User entity,bool saveChanges = true, CancellationTokenSource? token = null)
+        {
+            entity.Initials = GenerateInitials(entity.Name);
+          
+            if (string.IsNullOrEmpty(entity.Color))
+            {
+                entity.Color = AssignColor();
+            }
+            await base.Update(entity, saveChanges, token);
+            
         }
     }
 }

@@ -4,7 +4,7 @@ using API.Data.Consts.ENConsts;
 
 namespace API.Models.RequestModels
 {
-    public class UserRequestModel
+    public class AuthRequestModel
     {
         /// <example>Joe Smith</example>
         public required string Name { get; set; }

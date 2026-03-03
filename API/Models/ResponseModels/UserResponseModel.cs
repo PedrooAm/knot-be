@@ -8,5 +8,6 @@
         public required string Name { get; set; }
         /// <example>User Email</example>
         public required string Email { get; set; }
+        public bool IsAdmin { get; set; }
     }
 }

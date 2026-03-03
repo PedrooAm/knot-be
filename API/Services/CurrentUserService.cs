@@ -36,7 +36,8 @@ namespace API.Services
                 {
                     Id = user.Id,
                     Email = user.Email,
-                    Name = user.Name
+                    Name = user.Name,
+                    IsAdmin = user.IsAdmin
                 };
 
                 return authUser;
