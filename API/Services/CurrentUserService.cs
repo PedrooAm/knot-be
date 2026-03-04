@@ -8,7 +8,7 @@ namespace API.Services
     {
         public UserResponseModel? CurrentUser { get; private set; }
 
-        public async Task AuthenticateUser(ClaimsPrincipal claimsPrincipal)
+        public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
             if (claimsPrincipal != null && claimsPrincipal.Identity != null)
             {
@@ -32,12 +32,14 @@ namespace API.Services
                 var user = await userService.GetUserByEmail(userEmail) ??
                         throw new InvalidOperationException("Unable to load user.");
 
-                var authUser = new UserResponseModel()
+                var authUser = new UserResponseModel
                 {
                     Id = user.Id,
                     Email = user.Email,
                     Name = user.Name,
-                    IsAdmin = user.IsAdmin
+                    IsAdmin = user.IsAdmin,
+                    Initials = user.Initials,
+                    Color = user.Color,
                 };
 
                 return authUser;

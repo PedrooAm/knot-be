@@ -1,5 +1,6 @@
-﻿using API.Data.Consts.ENConsts;
-using API.Dtos;
+using API.Data.Consts.ENConsts;
+using API.Models.RequestModels;
+using API.Models.ResponseModels;
 using API.Services;
 using AutoMapper;
 using BLL.Interfaces;
@@ -10,11 +11,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 public class UserController(IUserService userService, IMapper mapper, ICurrentUserService currentUserService)
-    : GenericController<User, UserCreateDto, UserResponseDto, BaseSearchModel<User>>(userService, mapper,
+    : GenericController<User, UserUpdateModel, UserResponseModel, UserSearchModel>(userService, mapper,
         currentUserService)
 {
     [HttpGet("email/{email}")]
-    public async Task<ActionResult<UserResponseDto>> GetUserByEmail(string email)
+    public async Task<ActionResult<UserResponseModel>> GetUserByEmail(string email)
     {
         if (string.IsNullOrEmpty(email))
         {
@@ -28,13 +29,11 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
             return NotFound(new { error = DAL.Data.Consts.ENConsts.GenericConsts.Exceptions.EntityDoesNotExist });
         }
 
-        // Importante: Mapear a entidade para DTO
-        return Ok(Mapper.Map<UserResponseDto>(getEntity));
+        return Ok(Mapper.Map<UserResponseModel>(getEntity));
     }
 
     [HttpPut("{id}")]
-    // O retorno deve ser Task<ActionResult<UserResponseDto>> para coincidir com a base
-    public override async Task<ActionResult> Update(Guid id, [FromBody] UserCreateDto entity)
+    public override async Task<ActionResult> Update(Guid id, [FromBody] UserUpdateModel entity)
     {
         var currentUser = CurrentUserService.CurrentUser;
         
@@ -43,8 +42,6 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
             return Forbid();
         }
 
-        // Se receberes UserUpdateDto no parâmetro, mapeia para UserCreateDto aqui.
-        // Mas para evitar erros de Swagger, o mais seguro é o parâmetro ser UserCreateDto.
         return await base.Update(id, entity);
     }
 
@@ -59,12 +56,5 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
         }
 
         return await base.DeleteById(id);
-    }
-    
-    // Desabilita o endpoint de inserção
-    [NonAction]
-    public override Task<ActionResult<UserResponseDto>> Insert([FromBody] UserCreateDto entity)
-    {
-        return base.Insert(entity);
     }
 }

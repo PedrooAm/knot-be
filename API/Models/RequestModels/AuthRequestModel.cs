@@ -7,6 +7,7 @@ namespace API.Models.RequestModels
     public class AuthRequestModel
     {
         /// <example>Joe Smith</example>
+        [Required]
         public required string Name { get; set; }
 
         /// <example>email@outlook.com</example>

@@ -1,11 +1,11 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using DAL.Models;
 
 namespace DAL.Filters
 {
     [AttributeUsage(AttributeTargets.Property)]
-    public abstract class ContainsSearchAttribute : System.Attribute
+    public class ContainsSearchAttribute : System.Attribute
     {
     }
 
