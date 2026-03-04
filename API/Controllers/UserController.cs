@@ -28,12 +28,11 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
             return NotFound(new { error = DAL.Data.Consts.ENConsts.GenericConsts.Exceptions.EntityDoesNotExist });
         }
 
-        // Importante: Mapear a entidade para DTO
         return Ok(Mapper.Map<UserResponseDto>(getEntity));
     }
 
     [HttpPut("{id}")]
-    // O retorno deve ser Task<ActionResult<UserResponseDto>> para coincidir com a base
+  
     public override async Task<ActionResult> Update(Guid id, [FromBody] UserCreateDto entity)
     {
         var currentUser = CurrentUserService.CurrentUser;
@@ -43,8 +42,6 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
             return Forbid();
         }
 
-        // Se receberes UserUpdateDto no parâmetro, mapeia para UserCreateDto aqui.
-        // Mas para evitar erros de Swagger, o mais seguro é o parâmetro ser UserCreateDto.
         return await base.Update(id, entity);
     }
 
@@ -61,7 +58,6 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
         return await base.DeleteById(id);
     }
     
-    // Desabilita o endpoint de inserção
     [NonAction]
     public override Task<ActionResult<UserResponseDto>> Insert([FromBody] UserCreateDto entity)
     {

@@ -25,7 +25,6 @@ namespace BLL.Implementations
 
             return true;
         }
-
         public override async Task Insert(User entity, CancellationTokenSource? token = null)
         {
             entity.Initials = GenerateInitials(entity.Name);
@@ -51,10 +50,8 @@ namespace BLL.Implementations
                         break;
                 }
             }
-
             return string.IsNullOrEmpty(initials) ? "U" : initials;
         }
-
         private string AssignColor()
         {
             return Colors[new Random().Next(Colors.Length)];
@@ -64,17 +61,25 @@ namespace BLL.Implementations
         {
             return await Repository.GetSingleWhere(b => b.Email == email);
         }
-
-        public async Task Update(User entity,bool saveChanges = true, CancellationTokenSource? token = null)
+        public new async Task Update(User entity,bool saveChanges = true, CancellationTokenSource? token = null)
         {
-            entity.Initials = GenerateInitials(entity.Name);
-          
-            if (string.IsNullOrEmpty(entity.Color))
-            {
-                entity.Color = AssignColor();
-            }
-            await base.Update(entity, saveChanges, token);
-            
+          if (entity == null)
+              throw new ArgumentNullException(nameof(entity));
+          var existingUser = await Repository.Get(entity.Id);
+          if (existingUser == null)
+              throw new NotFoundException();
+
+          if (!string.IsNullOrWhiteSpace(entity.Name) && entity.Name != existingUser.Name)
+          {
+              existingUser.Name = entity.Name.Trim();
+              existingUser.Initials = GenerateInitials(existingUser.Name);
+          }
+
+          if (!string.IsNullOrWhiteSpace(entity.Color))
+          {
+              existingUser.Color = entity.Color.Trim();
+          }
+         await base.Update(existingUser,saveChanges, token);
         }
     }
 }
