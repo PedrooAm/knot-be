@@ -11,7 +11,7 @@ namespace API.Models.Mapper
         {
             CreateMap<UserResponseModel, User>().ReverseMap();
             CreateMap<AuthRequestModel, User>().ReverseMap();
-            CreateMap<UserUpdateModel,User>().ReverseMap();
+            CreateMap<UserRequestModel,User>().ReverseMap();
             
         }
     }

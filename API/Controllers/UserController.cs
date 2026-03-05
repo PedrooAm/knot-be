@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 public class UserController(IUserService userService, IMapper mapper, ICurrentUserService currentUserService)
-    : GenericController<User, UserUpdateModel, UserResponseModel, UserSearchModel>(userService, mapper,
+    : GenericController<User, UserRequestModel, UserResponseModel, UserSearchModel>(userService, mapper,
         currentUserService)
 {
     [HttpGet("email/{email}")]
@@ -33,10 +33,10 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
     }
 
     [HttpPut("{id}")]
-    public override async Task<ActionResult> Update(Guid id, [FromBody] UserUpdateModel entity)
+    public override async Task<ActionResult> Update(Guid id, [FromBody] UserRequestModel entity)
     {
         var currentUser = CurrentUserService.CurrentUser;
-        
+
         if (currentUser?.Id != id)
         {
             return Forbid();
@@ -49,12 +49,18 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
     public override async Task<ActionResult> DeleteById(Guid id)
     {
         var currentUser = CurrentUserService.CurrentUser;
-        
+
         if (currentUser == null || !currentUser.IsAdmin)
         {
             return Forbid();
         }
 
         return await base.DeleteById(id);
+    }
+
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public override Task<ActionResult<UserResponseModel>> Insert([FromBody] UserRequestModel entity)
+    {
+        return Task.FromResult<ActionResult<UserResponseModel>>(NotFound());
     }
 }
