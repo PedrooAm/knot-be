@@ -10,11 +10,11 @@ public class UserService(IRepository<User> repository)
     : EntitiesService<User, UserSearchModel>(repository), IUserService
 {
     private static readonly string[] Colors =
-    {
+    [
         "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A", "#98D8C8",
         "#F7DC6F", "#BB8FCE", "#85C1E2", "#F8B88B", "#A3E4D7",
         "#FFB6C1", "#87CEEB", "#DDA0DD", "#F0E68C", "#20B2AA"
-    };
+    ];
 
     public override async Task Insert(User entity, CancellationTokenSource? token = null)
     {

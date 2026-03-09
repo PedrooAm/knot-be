@@ -10,17 +10,11 @@ namespace API.Services
 
         public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
-            if (claimsPrincipal != null && claimsPrincipal.Identity != null)
+            if (claimsPrincipal is { Identity.IsAuthenticated: true })
             {
-                var isAuthenticated = claimsPrincipal.Identity.IsAuthenticated;
-
-                if (isAuthenticated)
-                {
-                    CurrentUser = await SetCurrentUser(claimsPrincipal);
-                }
+                CurrentUser = await SetCurrentUser(claimsPrincipal);
             }
         }
-
         private async Task<UserResponseModel> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
         {
             var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
@@ -34,7 +28,6 @@ namespace API.Services
 
                 var authUser = new UserResponseModel
                 {
-                    Id = user.Id,
                     Email = user.Email,
                     Name = user.Name,
                     IsAdmin = user.IsAdmin,
