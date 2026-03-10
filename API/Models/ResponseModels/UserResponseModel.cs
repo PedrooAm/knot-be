@@ -10,6 +10,5 @@ public class UserResponseModel
     public required string? Initials { get; set; }
     /// <summary>#DDA0DD</summary>
     public required string? Color { get; set; }
-    /// <summary>True</summary>
-    public bool IsAdmin { get; set; }
+    
 }

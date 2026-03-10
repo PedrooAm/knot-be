@@ -1,5 +1,5 @@
 using API.Data.Consts.ENConsts;
-using API.Models;
+using API.Models.RequestModels;
 using API.Models.ResponseModels;
 using API.Services;
 using AutoMapper;
@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 public class UserController(IUserService userService, IMapper mapper, ICurrentUserService currentUserService)
-    : GenericController<User, ExistingUser, UserResponseModel, UserSearchModel>(userService, mapper,
+    : GenericController<User, UserRequestModel, UserResponseModel, UserSearchModel>(userService, mapper,
         currentUserService)
 {
     [HttpGet("email/{email}")]
@@ -33,18 +33,11 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
     }
 
     [HttpPut("{id:guid}")]
-    public override async Task<ActionResult> Update(Guid id, [FromBody] ExistingUser entity)
+    public override async Task<ActionResult> Update(Guid id, [FromBody] UserRequestModel entity)
     {
         var currentUser = CurrentUserService.CurrentUser;
 
-        if (currentUser == null)
-        {
-            return Forbid();
-        }
-
-        var userEntity = await userService.GetUserByEmail(currentUser.Email);
-
-        if (userEntity?.Id != id)
+        if (currentUser?.Id != id)
         {
             return Forbid();
         }
@@ -57,7 +50,7 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
     {
         var currentUser = CurrentUserService.CurrentUser;
 
-        if (currentUser == null || !currentUser.IsAdmin)
+        if (currentUser is not { IsAdmin: true })
         {
             return Forbid();
         }
@@ -66,7 +59,7 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
     }
 
     [ApiExplorerSettings(IgnoreApi = true)]
-    public override Task<ActionResult<UserResponseModel>> Insert([FromBody] ExistingUser entity)
+    public override Task<ActionResult<UserResponseModel>> Insert([FromBody] UserRequestModel entity)
     {
         return Task.FromResult<ActionResult<UserResponseModel>>(NotFound());
     }

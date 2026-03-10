@@ -1,12 +1,12 @@
 ﻿using System.Security.Claims;
-using API.Models.ResponseModels;
+using API.Models.RequestModels;
 using BLL.Interfaces;
 
 namespace API.Services
 {
     public class CurrentUserService(IUserService userService) : ICurrentUserService
     {
-        public UserResponseModel? CurrentUser { get; private set; }
+        public UserRequestModel? CurrentUser { get; private set; }
 
         public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
@@ -15,7 +15,8 @@ namespace API.Services
                 CurrentUser = await SetCurrentUser(claimsPrincipal);
             }
         }
-        private async Task<UserResponseModel> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
+
+        private async Task<UserRequestModel> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
         {
             var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
 
@@ -24,15 +25,14 @@ namespace API.Services
                 var userEmail = emailClaim.Value;
 
                 var user = await userService.GetUserByEmail(userEmail) ??
-                        throw new InvalidOperationException("Unable to load user.");
+                           throw new InvalidOperationException("Unable to load user.");
 
-                var authUser = new UserResponseModel
+                var authUser = new UserRequestModel
                 {
-                    Email = user.Email,
+                    Id = user.Id,
                     Name = user.Name,
-                    IsAdmin = user.IsAdmin,
-                    Initials = user.Initials,
                     Color = user.Color,
+                    IsAdmin = user.IsAdmin,
                 };
 
                 return authUser;
