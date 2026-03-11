@@ -1,11 +1,12 @@
 ﻿using System.Security.Claims;
 using API.Models.RequestModels;
+using DAL.Models;
 
 namespace API.Services
 {
     public interface ICurrentUserService
     {
-        UserRequestModel? CurrentUser { get; }
+        User? CurrentUser { get; }
         Task AuthenticateUser(ClaimsPrincipal claimsPrincipal);
     }
 }

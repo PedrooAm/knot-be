@@ -1,12 +1,12 @@
 ﻿using System.Security.Claims;
-using API.Models.RequestModels;
 using BLL.Interfaces;
+using DAL.Models;
 
 namespace API.Services
 {
     public class CurrentUserService(IUserService userService) : ICurrentUserService
     {
-        public UserRequestModel? CurrentUser { get; private set; }
+        public User? CurrentUser { get; private set; }
 
         public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
@@ -16,29 +16,31 @@ namespace API.Services
             }
         }
 
-        private async Task<UserRequestModel> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
+        private async Task<User> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
         {
             var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
 
-            if (emailClaim != null)
+            if (emailClaim == null) throw new InvalidOperationException("Email claim not found.");
+            var userEmail = emailClaim.Value;
+
+            var user = await userService.GetUserByEmail(userEmail) ??
+                       throw new InvalidOperationException("Unable to load user.");
+
+            var authUser = new User
             {
-                var userEmail = emailClaim.Value;
+                Id = user.Id,
+                Name = user.Name,
+                Color = user.Color,
+                IsAdmin = user.IsAdmin,
+                Email = user.Email,
+                Password = user.Password,
+                PasswordHash = user.PasswordHash,
+                PasswordSalt = user.PasswordSalt,
+                Initials = user.Initials,
+            };
 
-                var user = await userService.GetUserByEmail(userEmail) ??
-                           throw new InvalidOperationException("Unable to load user.");
+            return authUser;
 
-                var authUser = new UserRequestModel
-                {
-                    Id = user.Id,
-                    Name = user.Name,
-                    Color = user.Color,
-                    IsAdmin = user.IsAdmin,
-                };
-
-                return authUser;
-            }
-
-            throw new InvalidOperationException("Email claim not found.");
         }
     }
 }
