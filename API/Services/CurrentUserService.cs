@@ -33,10 +33,10 @@ namespace API.Services
                 Color = user.Color,
                 IsAdmin = user.IsAdmin,
                 Email = user.Email,
-                Password = user.Password,
-                PasswordHash = user.PasswordHash,
-                PasswordSalt = user.PasswordSalt,
                 Initials = user.Initials,
+                Password = string.Empty,
+                PasswordHash = [],
+                PasswordSalt = [],
             };
 
             return authUser;
