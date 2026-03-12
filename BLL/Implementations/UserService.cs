@@ -29,6 +29,11 @@ public class UserService(IRepository<User> repository)
         return await Repository.GetSingleWhere(b => b.Email == email);
     }
 
+    public async Task<User?> GetUserById(Guid userId)
+    {
+        return await Repository.Get(userId);
+    }
+
     public new async Task Update(User entity, bool saveChanges = true, CancellationTokenSource? tokenSource = null)
     {
         if (entity == null)
