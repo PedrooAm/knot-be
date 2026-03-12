@@ -1,48 +1,46 @@
 ﻿using System.Security.Claims;
-using API.Models.ResponseModels;
 using BLL.Interfaces;
+using DAL.Models;
 
 namespace API.Services
 {
     public class CurrentUserService(IUserService userService) : ICurrentUserService
     {
-        public UserResponseModel? CurrentUser { get; private set; }
+        public User? CurrentUser { get; private set; }
 
-        public async Task AuthenticateUser(ClaimsPrincipal claimsPrincipal)
+        public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
-            if (claimsPrincipal != null && claimsPrincipal.Identity != null)
+            if (claimsPrincipal is { Identity.IsAuthenticated: true })
             {
-                var isAuthenticated = claimsPrincipal.Identity.IsAuthenticated;
-
-                if (isAuthenticated)
-                {
-                    CurrentUser = await SetCurrentUser(claimsPrincipal);
-                }
+                CurrentUser = await SetCurrentUser(claimsPrincipal);
             }
         }
 
-        private async Task<UserResponseModel> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
+        private async Task<User> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
         {
             var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
 
-            if (emailClaim != null)
+            if (emailClaim == null) throw new InvalidOperationException("Email claim not found.");
+            var userEmail = emailClaim.Value;
+
+            var user = await userService.GetUserByEmail(userEmail) ??
+                       throw new InvalidOperationException("Unable to load user.");
+
+            var authUser = new User
             {
-                var userEmail = emailClaim.Value;
+                Id = user.Id,
+                Name = user.Name,
+                Color = user.Color,
+                IsAdmin = user.IsAdmin,
+                Email = user.Email,
+                Initials = user.Initials,
+                Password = string.Empty,
+                PasswordHash = [],
+                PasswordSalt = [],
+            };
 
-                var user = await userService.GetUserByEmail(userEmail) ??
-                        throw new InvalidOperationException("Unable to load user.");
+            return authUser;
 
-                var authUser = new UserResponseModel()
-                {
-                    Id = user.Id,
-                    Email = user.Email,
-                    Name = user.Name
-                };
-
-                return authUser;
-            }
-
-            throw new InvalidOperationException("Email claim not found.");
         }
     }
 }

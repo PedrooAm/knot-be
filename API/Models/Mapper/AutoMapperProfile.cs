@@ -10,7 +10,9 @@ namespace API.Models.Mapper
         public AutoMapperProfile()
         {
             CreateMap<UserResponseModel, User>().ReverseMap();
-            CreateMap<UserRequestModel, User>().ReverseMap();
+            CreateMap<AuthRequestModel, User>().ReverseMap();
+            CreateMap<UserRequestModel,User>().ReverseMap();
         }
     }
 }
+
