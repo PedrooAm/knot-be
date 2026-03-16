@@ -6,7 +6,7 @@ namespace DAL.Helpers
     {
         public static Expression<Func<T, bool>> MergeAndExpressions(List<Expression<Func<T, bool>>> expressions)
         {
-            Expression<Func<T, bool>> result = null;
+            Expression<Func<T, bool>>? result = null;
 
             foreach (var exp in expressions)
             {

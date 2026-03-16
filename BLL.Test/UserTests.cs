@@ -5,6 +5,7 @@ using DAL.Repositories.Interfaces;
 using Moq;
 using FluentAssertions;
 using DAL.Exceptions;
+using DAL.Filters;
 
 namespace BLL.Test;
 
@@ -35,35 +36,63 @@ public sealed class UserTests
     }
 
     [Fact]
-    public async Task GetUserById_ShouldReturnUser()
+    public async Task Get_ShouldReturnUser()
     {
         _userRepositoryMock.Setup(r => r.Get(_userId)).ReturnsAsync(_user);
 
-        var result = await _userService.GetUserById(_userId);
+        var result = await _userService.Get(_userId);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(_user.Id);
         result.Name.Should().Be(_user.Name);
         result.Email.Should().Be(_user.Email);
-        
+
         _userRepositoryMock.Verify(r => r.Get(_userId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAll_ShouldReturnUsers()
+    {
+        var users = new List<User> { _user };
+        _userRepositoryMock.Setup(r => r.GetAll(It.IsAny<CancellationTokenSource?>())).ReturnsAsync(users);
+
+        var result = await _userService.GetAll();
+
+        result.Should().ContainSingle(u => u.Id == _user.Id);
+        _userRepositoryMock.Verify(r => r.GetAll(It.IsAny<CancellationTokenSource?>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllFiltered_ShouldReturnUsers()
+    {
+        var filter = new UserSearchModel
+        {
+            Name = _user.Name,
+            Email = _user.Email,
+            IsAdmin = _user.IsAdmin
+        };
+        var users = new List<User> { _user };
+        _userRepositoryMock.Setup(r => r.GetBySearchModel(filter, It.IsAny<CancellationTokenSource?>()))
+            .ReturnsAsync(users);
+
+        var result = await _userService.GetBySearchModel(filter);
+
+        result.Should().ContainSingle(u => u.Email == _user.Email);
+        _userRepositoryMock.Verify(r => r.GetBySearchModel(filter, It.IsAny<CancellationTokenSource?>()), Times.Once);
     }
 
     [Fact]
     public async Task CreateUserWithValidRequestModel_ShouldReturnUserResponseModel()
     {
-        var newUser = new User
-        {
-            Id = Guid.NewGuid(),
-            Name = "Joe Smith",
-            Email = "example@gmail.com",
-            Initials = string.Empty,
-            Color = string.Empty,
-            Password = "Test123",
-            IsAdmin = true,
-            PasswordHash = [],
-            PasswordSalt = []
-        };
+        _user.Id = Guid.NewGuid();
+        _user.Name = "Joe Smith";
+        _user.Email = "example@gmail.com";
+        _user.Initials = string.Empty;
+        _user.Color = string.Empty;
+        _user.Password = "Test123";
+        _user.IsAdmin = true;
+        _user.PasswordHash = [];
+        _user.PasswordSalt = [];
 
         _userRepositoryMock.Setup(r => r.AnyWhere(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(),
             It.IsAny<CancellationTokenSource?>())).ReturnsAsync(false);
@@ -71,10 +100,10 @@ public sealed class UserTests
         _userRepositoryMock.Setup(r => r.Insert(It.IsAny<User>(), It.IsAny<CancellationTokenSource?>()))
             .Returns(Task.CompletedTask);
 
-        await _userService.Insert(newUser);
+        await _userService.Insert(_user);
 
-        newUser.Initials.Should().Be("JS");
-        newUser.Color.Should().NotBeNullOrEmpty();
+        _user.Initials.Should().Be("JS");
+        _user.Color.Should().NotBeNullOrEmpty();
 
         _userRepositoryMock.Verify(r =>
             r.Insert(It.Is<User>(u => u.Name == "Joe Smith" && u.Initials == "JS" && !string.IsNullOrEmpty(u.Color)),
@@ -84,23 +113,21 @@ public sealed class UserTests
     [Fact]
     public async Task CreateUser_WithExistingEmail_ShouldThrowException()
     {
-        var newUser = new User
-        {
-            Email = "duplicate@example.com",
-            Name = "Joe Smith",
-            Password = null!,
-            PasswordHash = [],
-            PasswordSalt = [],
-            Initials = null!,
-            Color = null!
-        };
+        _user.Email = "duplicate@example.com";
+        _user.Name = "Joe Smith";
+        _user.Password = null!;
+        _user.PasswordHash = [];
+        _user.PasswordSalt = [];
+        _user.Initials = null!;
+        _user.Color = null!;
+
 
         _userRepositoryMock
             .Setup(r => r.AnyWhere(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(),
                 It.IsAny<CancellationTokenSource?>()))
             .ReturnsAsync(true);
 
-        var act = async () => await _userService.Insert(newUser);
+        var act = async () => await _userService.Insert(_user);
 
         await act.Should().ThrowAsync<EmailExistsException>();
     }
@@ -153,10 +180,9 @@ public sealed class UserTests
 
         _userRepositoryMock.Setup(r => r.Delete(_user, It.IsAny<CancellationTokenSource?>()))
             .Returns(Task.CompletedTask);
-        ;
 
         await _userService.Delete(_user);
 
-        _userRepositoryMock.Verify(r => r.Delete(It.Is<User>(u => u.Id == _user.Id)), Times.Once);
+        _userRepositoryMock.Verify(r => r.Delete(_user), Times.Once);
     }
 }

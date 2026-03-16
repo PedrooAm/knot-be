@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using BLL.Interfaces;
+using DAL.Filters;
 using DAL.Models;
 
 namespace API.Services
@@ -23,8 +24,8 @@ namespace API.Services
             if (emailClaim == null) throw new InvalidOperationException("Email claim not found.");
             var userEmail = emailClaim.Value;
 
-            var user = await userService.GetUserByEmail(userEmail) ??
-                       throw new InvalidOperationException("Unable to load user.");
+            var user = (await userService.GetBySearchModel(new UserSearchModel { Email = userEmail }))
+                .FirstOrDefault() ?? throw new InvalidOperationException("Unable to load user.");
 
             var authUser = new User
             {
