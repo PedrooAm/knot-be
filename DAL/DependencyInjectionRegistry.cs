@@ -1,4 +1,4 @@
-﻿using DAL.Repositories.Implementations;
+﻿﻿using DAL.Repositories.Implementations;
 using DAL.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -30,6 +30,7 @@ namespace DAL
             }
 
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+            services.AddScoped<IEventRepository, EventRepository>();
         }
     }
 }
