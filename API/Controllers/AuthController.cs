@@ -62,7 +62,7 @@ namespace API.Controllers
         public async Task<ActionResult<LoginResponseModel>> Login([FromBody] LoginRequestModel user)
         {
             var getUser = (await userService.GetBySearchModel(new UserSearchModel { Email = user.Email }))
-                .FirstOrDefault();
+                .SingleOrDefault();
 
             if (getUser == null)
             {
