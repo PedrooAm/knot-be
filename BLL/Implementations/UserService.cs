@@ -24,11 +24,6 @@ public class UserService(IRepository<User> repository)
         await base.Insert(entity, token);
     }
 
-    public async Task<User?> GetUserByEmail(string email)
-    {
-        return await Repository.GetSingleWhere(b => b.Email == email);
-    }
-
     public new async Task Update(User entity, bool saveChanges = true, CancellationTokenSource? tokenSource = null)
     {
         if (entity == null)
@@ -51,8 +46,7 @@ public class UserService(IRepository<User> repository)
 
         await base.Update(existingUser, saveChanges);
     }
-
-
+    
     protected override async Task<bool> Validate(User user)
     {
         if (await Repository.AnyWhere(b => b.Email == user.Email && b.Id != user.Id))

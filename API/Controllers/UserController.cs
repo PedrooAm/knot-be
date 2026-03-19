@@ -22,7 +22,8 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
             return BadRequest(new { error = GenericConsts.Errors.UnableGetEntity });
         }
 
-        var getEntity = await userService.GetUserByEmail(email);
+        var getEntity = (await userService.GetBySearchModel(new UserSearchModel { Email = email }))
+            .FirstOrDefault();
 
         if (getEntity == null)
         {

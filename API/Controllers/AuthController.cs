@@ -6,9 +6,11 @@ using API.Models.RequestModels;
 using API.Models.ResponseModels;
 using AutoMapper;
 using BLL.Interfaces;
+using DAL.Filters;
 using DAL.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
+using System.Linq;
 
 namespace API.Controllers
 {
@@ -20,7 +22,8 @@ namespace API.Controllers
         [HttpPost("register")]
         public async Task<ActionResult<RegisterResponseModel>> Register([FromBody] AuthRequestModel auth)
         {
-            var getUser = await userService.GetUserByEmail(auth.Email);
+            var getUser = (await userService.GetBySearchModel(new UserSearchModel { Email = auth.Email }))
+                .FirstOrDefault();
 
             if (getUser != null)
             {
@@ -58,7 +61,8 @@ namespace API.Controllers
         [HttpPost("login")]
         public async Task<ActionResult<LoginResponseModel>> Login([FromBody] LoginRequestModel user)
         {
-            var getUser = await userService.GetUserByEmail(user.Email);
+            var getUser = (await userService.GetBySearchModel(new UserSearchModel { Email = user.Email }))
+                .SingleOrDefault();
 
             if (getUser == null)
             {
