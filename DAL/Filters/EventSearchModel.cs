@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+
 using DAL.Models;
 
 namespace DAL.Filters;
@@ -12,5 +12,5 @@ public class EventSearchModel : BaseSearchModel<Event>
     [ContainsSearch]
     public string? Location { get; set; }
     public bool? IsPrivate { get; set; }
-    
+    public Guid? CreatorUserId { get; set; }
 }

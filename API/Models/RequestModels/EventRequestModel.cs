@@ -1,23 +1,41 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace API.Models.RequestModels;
 
-public class EventRequestModel
+public class EventRequestModel 
 {
-    /// <example>Jorge Birthday party</example>
-    public required string Title { get; set; }
-    /// <example> Come celebrate</example>
-    public string? Description { get; set; }
-    /// <example>Jockey Club Faro 21</example>
-    public required string Location { get; set; }
-    /// <example>2026-03-20T19:00:00</example>
+    /// <example>Birthday Party</example>
+    [Required(AllowEmptyStrings = false)]
+    [StringLength(100)]
+    public string Title { get; set; } = string.Empty;
+
+    /// <example>A fun celebration at the Jockey Club with music and catering.</example>
+    [Required(AllowEmptyStrings = false)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <example>Faro, Portugal</example>
+    [Required(AllowEmptyStrings = false)]
+    public string Location { get; set; } = string.Empty;
+
+    /// <example>2026-06-15T18:00:00</example>
+    [Required]
     public DateTime StartDate { get; set; }
-    /// <example>2026-03-20T23:00:00</example>
+
+    /// <example>2026-06-15T23:59:59</example>
+    [Required]
     public DateTime EndDate { get; set; }
-    /// <example>32</example>
+
+    /// <example>50</example>
+    [Range(1, int.MaxValue)]
     public int? Capacity { get; set; }
-    /// <example>25.00</example>
+
+    /// <example>25.50</example>
+    [Range(0, double.MaxValue)]
     public decimal PricePerPerson { get; set; }
-    /// <example>true</example>
-    public bool? IsPrivate { get; set; }
+
     /// <example>false</example>
-    public bool? CanGuestsInvite { get; set; }
+    public bool IsPrivate { get; set; }
+
+    /// <example>true</example>
+    public bool CanGuestsInvite { get; set; }
 }

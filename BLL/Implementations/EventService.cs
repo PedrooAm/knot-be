@@ -21,30 +21,40 @@ public class EventService(IEventRepository repository)
         return _eventRepository.GetByParticipantUserId(userId);
     }
 
-    public new async Task Update(Event entity, bool saveChanges = true, CancellationTokenSource? token = null)
+    public override async Task Update(Event entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
     {
         if (entity == null)
         {
             throw new CustomException("Event is required.");
         }
 
-        var existing = await _eventRepository.Get(entity.Id);
-        if (existing == null)
+        if (currentUser == null)
+        {
+            throw new CustomException("No authenticated user.");
+        }
+
+        var @event = await _eventRepository.Get(entity.Id);
+        if (@event == null)
         {
             throw new NotFoundException();
         }
 
-        existing.Title = entity.Title;
-        existing.Description = entity.Description;
-        existing.Location = entity.Location;
-        existing.StartDate = entity.StartDate;
-        existing.EndDate = entity.EndDate;
-        existing.Capacity = entity.Capacity;
-        existing.PricePerPerson = entity.PricePerPerson;
-        existing.IsPrivate = entity.IsPrivate;
-        existing.CanGuestsInvite = entity.CanGuestsInvite;
+        if (@event.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
+        {
+            throw new CustomException("You do not have permission to update this event.");
+        }
 
-        await base.Update(existing, saveChanges, token);
+        @event.Title = entity.Title;
+        @event.Description = entity.Description;
+        @event.Location = entity.Location;
+        @event.StartDate = entity.StartDate;
+        @event.EndDate = entity.EndDate;
+        @event.Capacity = entity.Capacity;
+        @event.PricePerPerson = entity.PricePerPerson;
+        @event.IsPrivate = entity.IsPrivate;
+        @event.CanGuestsInvite = entity.CanGuestsInvite;
+
+        await base.Update(@event, currentUser, saveChanges, token);
     }
 
     protected override Task<bool> Validate(Event entity)

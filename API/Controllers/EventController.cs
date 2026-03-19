@@ -13,14 +13,7 @@ public class EventController(IEventService eventService, IMapper mapper, ICurren
     : GenericController<Event, EventRequestModel, EventResponseModel, EventSearchModel>(eventService, mapper,
         currentUserService)
 {
-    [HttpGet("created-by/{userId:guid}")]
-    public async Task<IActionResult> GetCreatedBy(Guid userId)
-    {
-        var events = await eventService.GetByCreatorUserId(userId);
-        var response = Mapper.Map<IEnumerable<EventResponseModel>>(events);
-        return Ok(response);
-    }
-
+    
     [HttpGet("participating/{userId:guid}")]
     public async Task<IActionResult> GetParticipating(Guid userId)
     {

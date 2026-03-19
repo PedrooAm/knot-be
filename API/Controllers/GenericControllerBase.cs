@@ -123,7 +123,7 @@ namespace API.Controllers
             
             u.Id = id;
 
-            await GenericBusiness.Update(u);
+            await GenericBusiness.Update(u, CurrentUserService.CurrentUser);
 
             return NoContent();
         }

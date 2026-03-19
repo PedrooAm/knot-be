@@ -16,15 +16,15 @@ public class UserService(IRepository<User> repository)
         "#FFB6C1", "#87CEEB", "#DDA0DD", "#F0E68C", "#20B2AA"
     ];
 
-    public override async Task Insert(User entity, CancellationTokenSource? token = null)
+    public override async Task Insert(User entity, User? currentUser = null, CancellationTokenSource? token = null)
     {
         entity.Initials = GenerateInitials(entity.Name);
         entity.Color = AssignColor();
 
-        await base.Insert(entity, token);
+        await base.Insert(entity, currentUser, token);
     }
 
-    public new async Task Update(User entity, bool saveChanges = true, CancellationTokenSource? tokenSource = null)
+    public override async Task Update(User entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? tokenSource = null)
     {
         if (entity == null)
             throw new ArgumentNullException(nameof(entity));
@@ -44,7 +44,7 @@ public class UserService(IRepository<User> repository)
             existingUser.Color = entity.Color;
         }
 
-        await base.Update(existingUser, saveChanges);
+        await base.Update(existingUser, currentUser, saveChanges);
     }
     
     protected override async Task<bool> Validate(User user)
