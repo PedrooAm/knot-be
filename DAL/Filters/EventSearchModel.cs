@@ -11,6 +11,6 @@ public class EventSearchModel : BaseSearchModel<Event>
     public string? Description { get; set; }
     [ContainsSearch]
     public string? Location { get; set; }
-    public bool IsPrivate { get; set; }
+    public bool? IsPrivate { get; set; }
     
 }
