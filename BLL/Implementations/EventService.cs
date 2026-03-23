@@ -19,16 +19,20 @@ public class EventService(IEventRepository repository)
 
     public override async Task Insert(Event entity, User? currentUser = null, CancellationTokenSource? token = null)
     {
-        
+        if (currentUser == null)
+        {
+            throw new CustomException("No authenticated user.");
+        }
+
         entity.CreatorUserId = currentUser.Id;
 
         await base.Insert(entity, currentUser, token);
     }
 
-    public override async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
+    private async Task<Event> GetValidation(Guid eventId, User? currentUser, string action)
     {
         
-        var existingEvent = await _eventRepository.Get(id);
+        var existingEvent = await _eventRepository.Get(eventId);
         if (existingEvent == null)
         {
             throw new NotFoundException();
@@ -36,26 +40,22 @@ public class EventService(IEventRepository repository)
 
         if (existingEvent.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
         {
-            throw new CustomException("You do not have permission to delete this event.");
+            throw new CustomException($"You do not have permission to {action} this event.");
         }
 
+        return existingEvent;
+    }
+
+    public override async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
+    {
+        var existingEvent = await GetValidation(id, currentUser, "delete");
         await base.Delete(existingEvent, currentUser, token);
     }
 
     public override async Task Update(Event entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
     {
+        var existingEvent = await GetValidation(entity.Id, currentUser, "update");
         
-        var existingEvent = await _eventRepository.Get(entity.Id);
-        if (existingEvent == null)
-        {
-            throw new NotFoundException();
-        }
-
-        if (existingEvent.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
-        {
-            throw new CustomException("You do not have permission to update this event.");
-        }
-
         existingEvent.Title = entity.Title;
         existingEvent.Description = entity.Description;
         existingEvent.Location = entity.Location;
