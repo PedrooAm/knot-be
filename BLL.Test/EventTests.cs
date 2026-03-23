@@ -299,6 +299,97 @@ public sealed class EventTests
     }
 
     [Fact]
+    public async Task Update_WhenUserIsNotTheCreatorNorAdmin_ShouldReturnError()
+    {
+        // ARRANGE
+        _eventRepositoryMock
+            .Setup(r => r.Get(_eventId))
+            .ReturnsAsync(_event);
+
+        var otherUser = new User
+        {
+            Id = Guid.NewGuid(),
+            IsAdmin = false,
+            Name = "Other",
+            Email = "other@email.com",
+            Password = string.Empty,
+            PasswordHash = [],
+            PasswordSalt = [],
+            Initials = "O",
+            Color = "000000"
+        };
+
+        var toUpdate = new Event
+        {
+            Id = _eventId,
+            Title = "Update",
+            Description = "New description",
+            Location = "Faroooo",
+            StartDate = _event.StartDate,
+            EndDate = _event.EndDate,
+            Capacity = _event.Capacity,
+            PricePerPerson = _event.PricePerPerson,
+            IsPrivate = _event.IsPrivate,
+            CanGuestsInvite = _event.CanGuestsInvite,
+        };
+
+        // ACT
+        var act = async () => await _eventService.Update(toUpdate, otherUser);
+
+        // ASSERT
+        await act.Should().ThrowAsync<CustomException>()
+            .WithMessage("You do not have permission to update this event.");
+    }
+
+    [Fact]
+    public async Task Update_WhenUserIsAdminButNotTheCreator_ShouldUpdate()
+    {
+        // ARRANGE
+        _eventRepositoryMock
+            .Setup(r => r.Get(_eventId))
+            .ReturnsAsync(_event);
+
+        _eventRepositoryMock
+            .Setup(r => r.Update(_event, true, It.IsAny<CancellationTokenSource?>()))
+            .Returns(Task.CompletedTask);
+
+        var adminUser = new User
+        {
+            Id = Guid.NewGuid(),
+            IsAdmin = true,
+            Name = "Admin",
+            Email = "admin@email.com",
+            Password = string.Empty,
+            PasswordHash = [],
+            PasswordSalt = [],
+            Initials = "A",
+            Color = "000000"
+        };
+
+        var toUpdate = new Event
+        {
+            Id = _eventId,
+            Title = "Update",
+            Description = "New description",
+            Location = "Faroooo",
+            StartDate = _event.StartDate,
+            EndDate = _event.EndDate,
+            Capacity = _event.Capacity,
+            PricePerPerson = _event.PricePerPerson,
+            IsPrivate = _event.IsPrivate,
+            CanGuestsInvite = _event.CanGuestsInvite,
+        };
+
+        // ACT
+        await _eventService.Update(toUpdate, adminUser);
+
+        // ASSERT
+        _eventRepositoryMock.Verify(
+            r => r.Update(_event, true, It.IsAny<CancellationTokenSource?>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task Delete_WhenEventExists_ShouldDelete()
     {
         // ARRANGE
@@ -308,6 +399,69 @@ public sealed class EventTests
 
         // ACT
         await _eventService.Delete(_event);
+
+        // ASSERT
+        _eventRepositoryMock.Verify(
+            r => r.Delete(_event, It.IsAny<CancellationTokenSource?>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Delete_WhenUserIsNotTheCreatorNorAdmin_ShouldReturnError()
+    {
+        // ARRANGE
+        var otherUser = new User
+        {
+            Id = Guid.NewGuid(),
+            IsAdmin = false,
+            Name = "Other",
+            Email = "other@email.com",
+            Password = string.Empty,
+            PasswordHash = [],
+            PasswordSalt = [],
+            Initials = "O",
+            Color = "000000"
+        };
+
+        _eventRepositoryMock
+            .Setup(r => r.Get(_event.Id))
+            .ReturnsAsync(_event);
+ 
+        // ACT
+        var act = async () => await _eventService.DeleteById(_event.Id, otherUser);
+ 
+        // ASSERT
+        await act.Should().ThrowAsync<CustomException>()
+            .WithMessage("You do not have permission to delete this event.");
+    }
+
+    [Fact]
+    public async Task Delete_WhenUserIsAdminButNotTheCreator_ShouldDelete()
+    {
+        // ARRANGE
+        _eventRepositoryMock
+            .Setup(r => r.Get(_eventId))
+            .ReturnsAsync(_event);
+
+        _eventRepositoryMock
+            .Setup(r => r.Delete(_event, It.IsAny<CancellationTokenSource?>()))
+            .Returns(Task.CompletedTask);
+
+        var adminUser = new User
+        {
+            Id = Guid.NewGuid(),
+            IsAdmin = true,
+            Name = "Admin",
+            Email = "admin@email.com",
+            Password = string.Empty,
+            PasswordHash = [],
+            PasswordSalt = [],
+            Initials = "A",
+            Color = "000000"
+        };
+
+        // ACT
+        await _eventService.DeleteById(_eventId, adminUser);
 
         // ASSERT
         _eventRepositoryMock.Verify(

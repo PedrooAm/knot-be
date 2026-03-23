@@ -9,47 +9,21 @@ namespace BLL.Implementations;
 public class EventService(IEventRepository repository)
     : EntitiesService<Event, EventSearchModel>(repository), IEventService
 {
-    private readonly IEventRepository _eventRepository = repository;
-    
-    
     public Task<IEnumerable<Event>> GetByParticipantUserId(Guid userId)
     {
-        return _eventRepository.GetByParticipantUserId(userId);
+        return repository.GetByParticipantUserId(userId);
     }
 
     public override async Task Insert(Event entity, User? currentUser = null, CancellationTokenSource? token = null)
     {
-        if (currentUser == null)
-        {
-            throw new CustomException("No authenticated user.");
-        }
-
-        entity.CreatorUserId = currentUser.Id;
-
+        entity.CreatorUserId = currentUser!.Id;
         await base.Insert(entity, currentUser, token);
     }
-
-    private async Task<Event> GetValidation(Guid eventId, User? currentUser, string action)
-    {
-        
-        var existingEvent = await _eventRepository.Get(eventId);
-        if (existingEvent == null)
-        {
-            throw new NotFoundException();
-        }
-
-        if (existingEvent.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
-        {
-            throw new CustomException($"You do not have permission to {action} this event.");
-        }
-
-        return existingEvent;
-    }
-
+    
     public override async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
     {
         var existingEvent = await GetValidation(id, currentUser, "delete");
-        await base.Delete(existingEvent, currentUser, token);
+        await Delete(existingEvent, currentUser, token);
     }
 
     public override async Task Update(Event entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
@@ -102,5 +76,21 @@ public class EventService(IEventRepository repository)
         }
 
         return entity.PricePerPerson is < 0 ? throw new CustomException("PricePerPerson must be zero or greater.") : Task.FromResult(true);
+    }
+    
+    private async Task<Event> GetValidation(Guid eventId, User? currentUser, string action)
+    {
+        var existingEvent = await repository.Get(eventId);
+        if (existingEvent == null)
+        {
+            throw new NotFoundException();
+        }
+
+        if (currentUser != null && existingEvent.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
+        {
+            throw new CustomException($"You do not have permission to {action} this event.");
+        }
+
+        return existingEvent;
     }
 }

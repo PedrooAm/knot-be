@@ -14,7 +14,7 @@ public class EventController(IEventService eventService, IMapper mapper, ICurren
         currentUserService)
 {
     [HttpGet("participating/{userId:guid}")]
-    public async Task<IActionResult> GetParticipating(Guid userId)
+    public async Task<IActionResult> GetParticipantUserId(Guid userId)
     {
         var events = await eventService.GetByParticipantUserId(userId);
         var response = Mapper.Map<IEnumerable<EventResponseModel>>(events);
