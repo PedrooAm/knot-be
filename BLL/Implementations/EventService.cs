@@ -10,51 +10,63 @@ public class EventService(IEventRepository repository)
     : EntitiesService<Event, EventSearchModel>(repository), IEventService
 {
     private readonly IEventRepository _eventRepository = repository;
-
-    public Task<IEnumerable<Event>> GetByCreatorUserId(Guid userId)
-    {
-        return _eventRepository.GetByCreatorUserId(userId);
-    }
-
+    
+    
     public Task<IEnumerable<Event>> GetByParticipantUserId(Guid userId)
     {
         return _eventRepository.GetByParticipantUserId(userId);
     }
 
-    public override async Task Update(Event entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
+    public override async Task Insert(Event entity, User? currentUser = null, CancellationTokenSource? token = null)
     {
-        if (entity == null)
-        {
-            throw new CustomException("Event is required.");
-        }
+        
+        entity.CreatorUserId = currentUser.Id;
 
-        if (currentUser == null)
-        {
-            throw new CustomException("No authenticated user.");
-        }
+        await base.Insert(entity, currentUser, token);
+    }
 
-        var @event = await _eventRepository.Get(entity.Id);
-        if (@event == null)
+    public override async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
+    {
+        
+        var existingEvent = await _eventRepository.Get(id);
+        if (existingEvent == null)
         {
             throw new NotFoundException();
         }
 
-        if (@event.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
+        if (existingEvent.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
+        {
+            throw new CustomException("You do not have permission to delete this event.");
+        }
+
+        await base.Delete(existingEvent, currentUser, token);
+    }
+
+    public override async Task Update(Event entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
+    {
+        
+        var existingEvent = await _eventRepository.Get(entity.Id);
+        if (existingEvent == null)
+        {
+            throw new NotFoundException();
+        }
+
+        if (existingEvent.CreatorUserId != currentUser.Id && !currentUser.IsAdmin)
         {
             throw new CustomException("You do not have permission to update this event.");
         }
 
-        @event.Title = entity.Title;
-        @event.Description = entity.Description;
-        @event.Location = entity.Location;
-        @event.StartDate = entity.StartDate;
-        @event.EndDate = entity.EndDate;
-        @event.Capacity = entity.Capacity;
-        @event.PricePerPerson = entity.PricePerPerson;
-        @event.IsPrivate = entity.IsPrivate;
-        @event.CanGuestsInvite = entity.CanGuestsInvite;
+        existingEvent.Title = entity.Title;
+        existingEvent.Description = entity.Description;
+        existingEvent.Location = entity.Location;
+        existingEvent.StartDate = entity.StartDate;
+        existingEvent.EndDate = entity.EndDate;
+        existingEvent.Capacity = entity.Capacity;
+        existingEvent.PricePerPerson = entity.PricePerPerson;
+        existingEvent.IsPrivate = entity.IsPrivate;
+        existingEvent.CanGuestsInvite = entity.CanGuestsInvite;
 
-        await base.Update(@event, currentUser, saveChanges, token);
+        await base.Update(existingEvent, currentUser, saveChanges, token);
     }
 
     protected override Task<bool> Validate(Event entity)

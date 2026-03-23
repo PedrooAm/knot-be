@@ -18,7 +18,7 @@ namespace BLL.Implementations
             await Repository.Delete(entity, token);
         }
 
-        public async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
+        public virtual async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
         {
             var entity = await Get(id);
 

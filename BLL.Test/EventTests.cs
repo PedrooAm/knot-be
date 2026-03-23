@@ -14,6 +14,7 @@ public sealed class EventTests
     private readonly EventService _eventService;
     private readonly Guid _eventId;
     private readonly Event _event;
+    private readonly User _currentUser;
     
 
     public EventTests()
@@ -35,6 +36,19 @@ public sealed class EventTests
             IsPrivate = true,
             CanGuestsInvite = false,
             CreatorUserId = Guid.NewGuid(),
+        };
+
+        _currentUser = new User
+        {
+            Id = _event.CreatorUserId,
+            IsAdmin = false,
+            Name = "Test",
+            Email = "test@email.com",
+            Password = string.Empty,
+            PasswordHash =[],
+            PasswordSalt =[],
+            Initials = "T",
+            Color = "FFFFFF"
         };
         
     }
@@ -62,19 +76,27 @@ public sealed class EventTests
     {
         // ARRANGE
         var events = new List<Event> { _event };
+        var filter = new EventSearchModel
+        {
+            CreatorUserId = _event.CreatorUserId
+        };
 
         _eventRepositoryMock
-            .Setup(r => r.GetByCreatorUserId(_event.CreatorUserId))
+            .Setup(r => r.GetBySearchModel(
+                It.Is<EventSearchModel>(f => f.CreatorUserId == _event.CreatorUserId),
+                It.IsAny<CancellationTokenSource?>()))
             .ReturnsAsync(events);
 
         // ACT
-        var result = await _eventService.GetByCreatorUserId(_event.CreatorUserId);
+        var result = await _eventService.GetBySearchModel(filter);
 
         // ASSERT
         result.Should().ContainSingle(e => e.CreatorUserId == _event.CreatorUserId);
 
         _eventRepositoryMock.Verify(
-            r => r.GetByCreatorUserId(_event.CreatorUserId),
+            r => r.GetBySearchModel(
+                It.Is<EventSearchModel>(f => f.CreatorUserId == _event.CreatorUserId),
+                It.IsAny<CancellationTokenSource?>()),
             Times.Once);
     }
 
@@ -160,7 +182,7 @@ public sealed class EventTests
         _event.EndDate = new DateTime(2025, 12, 09, 10, 0, 0, DateTimeKind.Utc);
 
         // ACT
-        var act = async () => await _eventService.Insert(_event);
+        var act = async () => await _eventService.Insert(_event, _currentUser);
 
         // ASSERT
         await act.Should().ThrowAsync<CustomException>()
@@ -174,7 +196,7 @@ public sealed class EventTests
         _event.Title = string.Empty;
 
         // ACT
-        var act = async () => await _eventService.Insert(_event);
+        var act = async () => await _eventService.Insert(_event, _currentUser);
 
         // ASSERT
         await act.Should().ThrowAsync<CustomException>()
@@ -208,7 +230,7 @@ public sealed class EventTests
         };
 
         // ACT
-        await _eventService.Update(toUpdate);
+        await _eventService.Update(toUpdate, _currentUser);
 
         // ASSERT
         existingEvent.Title.Should().Be("Update");
@@ -228,7 +250,9 @@ public sealed class EventTests
     public async Task Update_WhenEventDoesNotExist_ShouldThrowNotFoundException()
     {
         // ARRANGE
-        _eventRepositoryMock.Setup(r => r.Get(_eventId)).ReturnsAsync((Event?)null);
+        _eventRepositoryMock
+            .Setup(r => r.Get(It.IsAny<Guid>()))
+            .ReturnsAsync((Event?)null);
 
         var toUpdate = new Event
         {
@@ -240,7 +264,7 @@ public sealed class EventTests
         };
 
         // ACT
-        var act = async () => await _eventService.Update(toUpdate);
+        var act = async () => await _eventService.Update(toUpdate, _currentUser);
 
         // ASSERT
         await act.Should().ThrowAsync<NotFoundException>();
@@ -267,7 +291,7 @@ public sealed class EventTests
         };
 
         // ACT
-        var act = async () => await _eventService.Update(toUpdate);
+        var act = async () => await _eventService.Update(toUpdate, _currentUser);
 
         // ASSERT
         await act.Should().ThrowAsync<CustomException>()

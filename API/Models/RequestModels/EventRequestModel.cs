@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace API.Models.RequestModels;
 
-public class EventRequestModel 
+public class EventRequestModel : IValidatableObject
 {
     /// <example>Birthday Party</example>
     [Required(AllowEmptyStrings = false)]
@@ -38,4 +38,14 @@ public class EventRequestModel
 
     /// <example>true</example>
     public bool CanGuestsInvite { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (EndDate < StartDate)
+        {
+            yield return new ValidationResult(
+                "EndDate must be on or after StartDate.",
+                [nameof(EndDate), nameof(StartDate)]);
+        }
+    }
 }
