@@ -13,14 +13,16 @@ namespace BLL.Implementations
     {
         protected readonly IRepository<T> Repository = repository;
 
-        public async Task Delete(T entity, CancellationTokenSource? token = null)
+        public async Task Delete(T entity, User? currentUser = null, CancellationTokenSource? token = null)
         {
             await Repository.Delete(entity, token);
         }
 
-        public async Task DeleteById(Guid id, CancellationTokenSource? token = null)
+        public virtual async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
         {
-            await Repository.DeleteById(id, token);
+            var entity = await Get(id);
+
+            await Delete(entity, currentUser, token);
         }
 
         public virtual async Task<T?> Get(Guid id)
@@ -38,7 +40,7 @@ namespace BLL.Implementations
             return await Repository.GetBySearchModel(filter, token);
         }
 
-        public virtual async Task Insert(T entity, CancellationTokenSource? token = null)
+        public virtual async Task Insert(T entity, User? currentUser = null, CancellationTokenSource? token = null)
         {
             if (await Validate(entity))
             {                
@@ -55,7 +57,7 @@ namespace BLL.Implementations
             }
         }
 
-        public async Task Update(T entity, bool saveChanges = true, CancellationTokenSource? token = null)
+        public virtual async Task Update(T entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
         {
             if (await Validate(entity))
             {

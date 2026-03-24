@@ -4,15 +4,15 @@ namespace DAL.Exceptions
 {
     public class CustomException : Exception
     {
-        protected CustomException() : base(GenericConsts.Exceptions.Generic)
+        public CustomException() : base(GenericConsts.Exceptions.Generic)
         {
         }
 
-        protected CustomException(string message) : base(message)
+        public CustomException(string message) : base(message)
         {
         }
 
-        protected CustomException(string message, Exception inner) : base(message, inner)
+        public CustomException(string message, Exception inner) : base(message, inner)
         {
         }
     }

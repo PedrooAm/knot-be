@@ -123,7 +123,7 @@ namespace API.Controllers
             
             u.Id = id;
 
-            await GenericBusiness.Update(u);
+            await GenericBusiness.Update(u, CurrentUserService.CurrentUser);
 
             return NoContent();
         }
@@ -137,14 +137,14 @@ namespace API.Controllers
         [HttpDelete("{id}")]
         public virtual async Task<ActionResult> DeleteById(Guid id)
         {
-            await GenericBusiness.DeleteById(id);
+            await GenericBusiness.DeleteById(id, CurrentUserService.CurrentUser);
 
             return NoContent();
         }
 
         protected virtual async Task InsertAction(TEntity entity)
         {
-            await GenericBusiness.Insert(entity);
+            await GenericBusiness.Insert(entity, CurrentUserService.CurrentUser);
         }
     }
 }
