@@ -16,17 +16,19 @@ public class EventController(
     (eventService, mapper,currentUserService)
 {
     [HttpPost("{eventId}/participants")]
-    public async Task<ActionResult<ParticipantResponseModel>> AddParticipant(Guid eventId,[FromBody] ParticipantRequestModel model)
+    public async Task<ActionResult<IEnumerable<ParticipantResponseModel>>> AddParticipant(
+        Guid eventId,
+        [FromBody] List<ParticipantRequestModel> models)
     {
         var currentUser = CurrentUserService.CurrentUser;
-        if (currentUser == null)
-        {
-            return Unauthorized();
-        }
+        
+        var participants = models
+            .Select(m => (m.Email ?? string.Empty, m.IsManager))
+            .ToList();
 
-        var entity = await participantService.InviteByEmail(eventId, model.Email, currentUser);
+        var entities = await participantService.InviteByEmail(eventId, participants, currentUser);
 
-        var response = Mapper.Map<ParticipantResponseModel>(entity);
+        var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(entities);
         return Created($"api/events/{eventId}/participants", response);
     }
 
@@ -41,7 +43,22 @@ public class EventController(
     [HttpGet("{eventId}/participants")]
     public async Task<ActionResult<IEnumerable<ParticipantResponseModel>>> GetParticipants(Guid eventId)
     {
+        var currentUser = CurrentUserService.CurrentUser;
+        
+        var canSeePending = currentUser.IsAdmin;
+        if (!canSeePending)
+        {
+            var isManager = (await participantService.GetBySearchModel(
+                new ParticipantSearchModel { EventId = eventId, UserId = currentUser.Id, IsManager = true }))
+                .Any();
+            canSeePending = isManager;
+        }
+
         var filter = new ParticipantSearchModel { EventId = eventId };
+        if (!canSeePending)
+        {
+            filter.HasAccepted = true;
+        }
         var participants = await participantService.GetBySearchModel(filter);
         var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(participants);
         return Ok(response);
@@ -51,11 +68,7 @@ public class EventController(
     public async Task<IActionResult> SetInvitationStatus(Guid eventId, Guid userId,[FromBody] bool hasAccepted)
     {
         var currentUser = CurrentUserService.CurrentUser;
-        if (currentUser == null)
-        {
-            return Unauthorized();
-        }
-
+        
         await participantService.SetInvitationStatus(eventId, userId, hasAccepted, currentUser);
 
         return NoContent();

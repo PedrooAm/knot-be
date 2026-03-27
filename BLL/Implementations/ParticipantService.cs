@@ -7,16 +7,19 @@ using DAL.Repositories.Interfaces;
 namespace BLL.Implementations;
 
 public class ParticipantService(
-    IParticipantRepository repository,
+    IRepository<EventParticipant> repository,
     IEventRepository eventRepository,
     IUserService userService)
     : EntitiesService<EventParticipant, ParticipantSearchModel>(repository), IParticipantService
 {
-    public async Task<EventParticipant> InviteByEmail(Guid eventId, string email, User currentUser)
+    public async Task<IReadOnlyList<EventParticipant>> InviteByEmail(
+        Guid eventId,
+        List<(string Email, bool IsManager)> participants,
+        User currentUser)
     {
-        if (string.IsNullOrWhiteSpace(email))
+        if (participants == null || participants.Count == 0)
         {
-            throw new CustomException("Email is required.");
+            throw new CustomException("Participants are required.");
         }
 
         var ev = await eventRepository.Get(eventId);
@@ -25,40 +28,51 @@ public class ParticipantService(
             throw new NotFoundException();
         }
 
-        var isManager = (await Repository.GetBySearchModel(
+        var isCurrentUserManager = (await Repository.GetBySearchModel(
             new ParticipantSearchModel { EventId = eventId, UserId = currentUser.Id, IsManager = true }))
             .Any();
 
-        if (!currentUser.IsAdmin && ev.CreatorUserId != currentUser.Id && !isManager)
+        if (!currentUser.IsAdmin && ev.CreatorUserId != currentUser.Id && !isCurrentUserManager)
         {
             throw new CustomException("You do not have permission to invite participants.");
         }
 
-        var user = (await userService.GetBySearchModel(new UserSearchModel { Email = email }))
-            .FirstOrDefault();
-        if (user == null)
+        var results = new List<EventParticipant>(participants.Count);
+        foreach (var participant in participants)
         {
-            throw new NotFoundException("User not found.");
+            if (string.IsNullOrWhiteSpace(participant.Email))
+            {
+                throw new CustomException("Email is required.");
+            }
+
+            var user = (await userService.GetBySearchModel(new UserSearchModel { Email = participant.Email }))
+                .FirstOrDefault();
+            if (user == null)
+            {
+                throw new NotFoundException("User not found.");
+            }
+
+            var existingParticipant = (await Repository.GetBySearchModel(
+                new ParticipantSearchModel { EventId = eventId, UserId = user.Id }))
+                .Any();
+            if (existingParticipant)
+            {
+                throw new CustomException("Participant already invited.");
+            }
+
+            var entity = new EventParticipant
+            {
+                EventId = eventId,
+                UserId = user.Id,
+                HasAccepted = null,
+                IsManager = participant.IsManager
+            };
+
+            await Insert(entity, currentUser);
+            results.Add(entity);
         }
 
-        var existing = (await Repository.GetBySearchModel(
-            new ParticipantSearchModel { EventId = eventId, UserId = user.Id }))
-            .Any();
-        if (existing)
-        {
-            throw new CustomException("Participant already invited.");
-        }
-
-        var entity = new EventParticipant
-        {
-            EventId = eventId,
-            UserId = user.Id,
-            HasAccepted = null,
-            IsManager = false
-        };
-
-        await Insert(entity, currentUser);
-        return entity;
+        return results;
     }
 
     public async Task SetInvitationStatus(Guid eventId, Guid userId, bool hasAccepted, User currentUser)

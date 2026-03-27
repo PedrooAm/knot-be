@@ -4,6 +4,4 @@ namespace DAL.Repositories.Interfaces;
 
 public interface IParticipantRepository : IRepository<EventParticipant>
 {
-    
-    
 }

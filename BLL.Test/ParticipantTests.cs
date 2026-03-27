@@ -85,7 +85,7 @@ public sealed class ParticipantTests
         _eventRepositoryMock.Setup(r => r.Get(_eventId)).ReturnsAsync((Event?)null);
 
         // ACT
-        var act = async () => await _participantService.InviteByEmail(_eventId, _inviteeUser.Email, _creatorUser);
+        var act = async () => await _participantService.InviteByEmail(_eventId, [( _inviteeUser.Email, false )], _creatorUser);
 
         // ASSERT
         await act.Should().ThrowAsync<NotFoundException>();
@@ -114,7 +114,7 @@ public sealed class ParticipantTests
             .ReturnsAsync([new EventParticipant { EventId = _eventId, UserId = _inviteeUser.Id }]);
 
         // ACT
-        var act = async () => await _participantService.InviteByEmail(_eventId, _inviteeUser.Email, _creatorUser);
+        var act = async () => await _participantService.InviteByEmail(_eventId, [( _inviteeUser.Email, false )], _creatorUser);
 
         // ASSERT
         await act.Should().ThrowAsync<CustomException>()
@@ -148,12 +148,13 @@ public sealed class ParticipantTests
             .Returns(Task.CompletedTask);
 
         // ACT
-        var result = await _participantService.InviteByEmail(_eventId, _inviteeUser.Email, _creatorUser);
+        var result = await _participantService.InviteByEmail(_eventId, [( _inviteeUser.Email, false )], _creatorUser);
 
         // ASSERT
-        result.EventId.Should().Be(_eventId);
-        result.UserId.Should().Be(_inviteeUser.Id);
-        result.HasAccepted.Should().BeNull();
+        var created = result.Single();
+        created.EventId.Should().Be(_eventId);
+        created.UserId.Should().Be(_inviteeUser.Id);
+        created.HasAccepted.Should().BeNull();
 
         _participantRepositoryMock.Verify(r =>
             r.Insert(It.Is<EventParticipant>(p => p.EventId == _eventId && p.UserId == _inviteeUser.Id),
