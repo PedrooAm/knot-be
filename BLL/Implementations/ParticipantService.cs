@@ -7,16 +7,17 @@ using DAL.Repositories.Interfaces;
 namespace BLL.Implementations;
 
 public class ParticipantService(
-    IParticipantRepository repository,
-    IEventRepository eventRepository,
-    IUserService userService)
+    IRepository<EventParticipant> repository,
+    IEventRepository eventRepository)
     : EntitiesService<EventParticipant, ParticipantSearchModel>(repository), IParticipantService
 {
-    public async Task<EventParticipant> InviteByEmail(Guid eventId, string email, User currentUser)
+    public async Task<IReadOnlyList<EventParticipant>> InviteParticipants(Guid eventId,
+        IReadOnlyList<(Guid UserId, bool IsManager)> participants,
+        User currentUser)
     {
-        if (string.IsNullOrWhiteSpace(email))
+        if (participants == null || participants.Count == 0)
         {
-            throw new CustomException("Email is required.");
+            throw new CustomException("Participants are required.");
         }
 
         var ev = await eventRepository.Get(eventId);
@@ -25,40 +26,47 @@ public class ParticipantService(
             throw new NotFoundException();
         }
 
-        var isManager = (await Repository.GetBySearchModel(
-            new ParticipantSearchModel { EventId = eventId, UserId = currentUser.Id, IsManager = true }))
-            .Any();
+        var isCurrentUserManager = (await GetAll())
+            .Any(p => p.EventId == eventId && p.UserId == currentUser.Id && p.IsManager);
 
-        if (!currentUser.IsAdmin && ev.CreatorUserId != currentUser.Id && !isManager)
+        if (!currentUser.IsAdmin && ev.CreatorUserId != currentUser.Id && !isCurrentUserManager)
         {
             throw new CustomException("You do not have permission to invite participants.");
         }
 
-        var user = (await userService.GetBySearchModel(new UserSearchModel { Email = email }))
-            .FirstOrDefault();
-        if (user == null)
+        var existingParticipants = await GetBySearchModel(new ParticipantSearchModel { EventId = eventId });
+        var existingUserIds = new HashSet<Guid>(existingParticipants.Select(p => p.UserId));
+        var results = new List<EventParticipant>(participants.Count);
+        var newUserIds = new HashSet<Guid>();
+        foreach (var participant in participants)
         {
-            throw new NotFoundException("User not found.");
+            if (participant.UserId == Guid.Empty)
+            {
+                throw new CustomException("User is required.");
+            }
+
+            if (existingUserIds.Contains(participant.UserId) || !newUserIds.Add(participant.UserId))
+            {
+                continue;
+            }
+
+            var entity = new EventParticipant
+            {
+                EventId = eventId,
+                UserId = participant.UserId,
+                HasAccepted = null,
+                IsManager = participant.IsManager
+            };
+
+            results.Add(entity);
         }
 
-        var existing = (await Repository.GetBySearchModel(
-            new ParticipantSearchModel { EventId = eventId, UserId = user.Id }))
-            .Any();
-        if (existing)
+        if (results.Count > 0)
         {
-            throw new CustomException("Participant already invited.");
+            await Repository.InsertMultiple(results);
         }
 
-        var entity = new EventParticipant
-        {
-            EventId = eventId,
-            UserId = user.Id,
-            HasAccepted = null,
-            IsManager = false
-        };
-
-        await Insert(entity, currentUser);
-        return entity;
+        return results;
     }
 
     public async Task SetInvitationStatus(Guid eventId, Guid userId, bool hasAccepted, User currentUser)
@@ -79,5 +87,26 @@ public class ParticipantService(
 
         participant.HasAccepted = hasAccepted;
         await Update(participant, currentUser);
+    }
+
+    public async Task<IReadOnlyList<EventParticipant>> GetParticipantsForEvent(Guid eventId, User currentUser)
+    {
+        var canSeePending = currentUser.IsAdmin;
+        if (!canSeePending)
+        {
+            var isManager = (await Repository.GetBySearchModel(
+                new ParticipantSearchModel { EventId = eventId, UserId = currentUser.Id, IsManager = true }))
+                .Any();
+            canSeePending = isManager;
+        }
+
+        var filter = new ParticipantSearchModel { EventId = eventId };
+        if (!canSeePending)
+        {
+            filter.HasAccepted = true;
+        }
+
+        var participants = await GetBySearchModel(filter);
+        return participants.ToList();
     }
 }

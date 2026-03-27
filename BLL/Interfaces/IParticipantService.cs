@@ -6,6 +6,8 @@ namespace BLL.Interfaces;
 
 public interface IParticipantService : IEntitiesService<EventParticipant, ParticipantSearchModel>
 {
-    Task<EventParticipant> InviteByEmail(Guid eventId, string email, User currentUser);
+    Task<IReadOnlyList<EventParticipant>> InviteParticipants(Guid eventId,
+        IReadOnlyList<(Guid UserId, bool IsManager)> participants, User currentUser);
+    Task<IReadOnlyList<EventParticipant>> GetParticipantsForEvent(Guid eventId, User currentUser);
     Task SetInvitationStatus(Guid eventId, Guid userId, bool hasAccepted, User currentUser);
 }

@@ -1,5 +1,4 @@
 using BLL.Implementations;
-using BLL.Interfaces;
 using DAL.Exceptions;
 using DAL.Filters;
 using DAL.Models;
@@ -11,9 +10,8 @@ namespace BLL.Test;
 
 public sealed class ParticipantTests
 {
-    private readonly Mock<IParticipantRepository> _participantRepositoryMock = new();
+    private readonly Mock<IRepository<EventParticipant>> _participantRepositoryMock = new();
     private readonly Mock<IEventRepository> _eventRepositoryMock = new();
-    private readonly Mock<IUserService> _userServiceMock = new();
     private readonly ParticipantService _participantService;
 
     private readonly Guid _eventId = Guid.NewGuid();
@@ -26,8 +24,7 @@ public sealed class ParticipantTests
     {
         _participantService = new ParticipantService(
             _participantRepositoryMock.Object,
-            _eventRepositoryMock.Object,
-            _userServiceMock.Object);
+            _eventRepositoryMock.Object);
 
         _event = new Event
         {
@@ -83,42 +80,41 @@ public sealed class ParticipantTests
     {
         // ARRANGE
         _eventRepositoryMock.Setup(r => r.Get(_eventId)).ReturnsAsync((Event?)null);
+        _participantRepositoryMock
+            .Setup(r => r.GetAll(It.IsAny<CancellationTokenSource?>()))
+            .ReturnsAsync([]);
 
         // ACT
-        var act = async () => await _participantService.InviteByEmail(_eventId, _inviteeUser.Email, _creatorUser);
+        var act = async () => await _participantService.InviteParticipants(_eventId, [( _inviteeUser.Id, false )], _creatorUser);
 
         // ASSERT
         await act.Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
-    public async Task InviteByEmail_WhenParticipantAlreadyInvited_ShouldThrowCustomException()
+    public async Task InviteByEmail_WhenParticipantAlreadyInvited_ShouldSkipExisting()
     {
         // ARRANGE
         _eventRepositoryMock.Setup(r => r.Get(_eventId)).ReturnsAsync(_event);
 
         _participantRepositoryMock
-            .Setup(r => r.GetBySearchModel(
-                It.Is<ParticipantSearchModel>(f => f.EventId == _eventId && f.UserId == _creatorUser.Id && f.IsManager == true),
-                It.IsAny<CancellationTokenSource?>()))
+            .Setup(r => r.GetAll(It.IsAny<CancellationTokenSource?>()))
             .ReturnsAsync([]);
-
-        _userServiceMock
-            .Setup(s => s.GetBySearchModel(It.Is<UserSearchModel>(f => f.Email == _inviteeUser.Email)))
-            .ReturnsAsync([_inviteeUser]);
 
         _participantRepositoryMock
             .Setup(r => r.GetBySearchModel(
-                It.Is<ParticipantSearchModel>(f => f.EventId == _eventId && f.UserId == _inviteeUser.Id),
+                It.Is<ParticipantSearchModel>(f => f.EventId == _eventId),
                 It.IsAny<CancellationTokenSource?>()))
             .ReturnsAsync([new EventParticipant { EventId = _eventId, UserId = _inviteeUser.Id }]);
 
         // ACT
-        var act = async () => await _participantService.InviteByEmail(_eventId, _inviteeUser.Email, _creatorUser);
+        var result = await _participantService.InviteParticipants(_eventId, [( _inviteeUser.Id, false )], _creatorUser);
 
         // ASSERT
-        await act.Should().ThrowAsync<CustomException>()
-            .WithMessage("Participant already invited.");
+        result.Should().BeEmpty();
+        _participantRepositoryMock.Verify(r =>
+            r.InsertMultiple(It.IsAny<IEnumerable<EventParticipant>>(), true, It.IsAny<CancellationTokenSource?>()),
+            Times.Never);
     }
 
     [Fact]
@@ -128,35 +124,32 @@ public sealed class ParticipantTests
         _eventRepositoryMock.Setup(r => r.Get(_eventId)).ReturnsAsync(_event);
 
         _participantRepositoryMock
-            .Setup(r => r.GetBySearchModel(
-                It.Is<ParticipantSearchModel>(f => f.EventId == _eventId && f.UserId == _creatorUser.Id && f.IsManager == true),
-                It.IsAny<CancellationTokenSource?>()))
+            .Setup(r => r.GetAll(It.IsAny<CancellationTokenSource?>()))
             .ReturnsAsync([]);
-
-        _userServiceMock
-            .Setup(s => s.GetBySearchModel(It.Is<UserSearchModel>(f => f.Email == _inviteeUser.Email)))
-            .ReturnsAsync([_inviteeUser]);
 
         _participantRepositoryMock
             .Setup(r => r.GetBySearchModel(
-                It.Is<ParticipantSearchModel>(f => f.EventId == _eventId && f.UserId == _inviteeUser.Id),
+                It.Is<ParticipantSearchModel>(f => f.EventId == _eventId),
                 It.IsAny<CancellationTokenSource?>()))
             .ReturnsAsync([]);
 
         _participantRepositoryMock
-            .Setup(r => r.Insert(It.IsAny<EventParticipant>(), It.IsAny<CancellationTokenSource?>()))
+            .Setup(r => r.InsertMultiple(It.IsAny<IEnumerable<EventParticipant>>(), true, It.IsAny<CancellationTokenSource?>()))
             .Returns(Task.CompletedTask);
 
         // ACT
-        var result = await _participantService.InviteByEmail(_eventId, _inviteeUser.Email, _creatorUser);
+        var result = await _participantService.InviteParticipants(_eventId, [( _inviteeUser.Id, false )], _creatorUser);
 
         // ASSERT
-        result.EventId.Should().Be(_eventId);
-        result.UserId.Should().Be(_inviteeUser.Id);
-        result.HasAccepted.Should().BeNull();
+        var created = result.Single();
+        created.EventId.Should().Be(_eventId);
+        created.UserId.Should().Be(_inviteeUser.Id);
+        created.HasAccepted.Should().BeNull();
 
         _participantRepositoryMock.Verify(r =>
-            r.Insert(It.Is<EventParticipant>(p => p.EventId == _eventId && p.UserId == _inviteeUser.Id),
+            r.InsertMultiple(It.Is<IEnumerable<EventParticipant>>(list =>
+                    list.Any(p => p.EventId == _eventId && p.UserId == _inviteeUser.Id)),
+                true,
                 It.IsAny<CancellationTokenSource?>()),
             Times.Once);
     }

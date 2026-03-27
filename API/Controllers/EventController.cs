@@ -16,17 +16,18 @@ public class EventController(
     (eventService, mapper,currentUserService)
 {
     [HttpPost("{eventId}/participants")]
-    public async Task<ActionResult<ParticipantResponseModel>> AddParticipant(Guid eventId,[FromBody] ParticipantRequestModel model)
+    public async Task<ActionResult<IEnumerable<ParticipantResponseModel>>> AddParticipants(
+        Guid eventId,
+        [FromBody] List<ParticipantRequestModel> participants)
     {
         var currentUser = CurrentUserService.CurrentUser;
-        if (currentUser == null)
-        {
-            return Unauthorized();
-        }
 
-        var entity = await participantService.InviteByEmail(eventId, model.Email, currentUser);
+        var participantsList = participants
+            .Select(m => (m.UserId, m.IsManager))
+            .ToList();
+        var entities = await participantService.InviteParticipants(eventId, participantsList, currentUser!);
 
-        var response = Mapper.Map<ParticipantResponseModel>(entity);
+        var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(entities);
         return Created($"api/events/{eventId}/participants", response);
     }
 
@@ -41,8 +42,9 @@ public class EventController(
     [HttpGet("{eventId}/participants")]
     public async Task<ActionResult<IEnumerable<ParticipantResponseModel>>> GetParticipants(Guid eventId)
     {
-        var filter = new ParticipantSearchModel { EventId = eventId };
-        var participants = await participantService.GetBySearchModel(filter);
+        var currentUser = CurrentUserService.CurrentUser;
+
+        var participants = await participantService.GetParticipantsForEvent(eventId, currentUser!);
         var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(participants);
         return Ok(response);
     }
@@ -51,12 +53,8 @@ public class EventController(
     public async Task<IActionResult> SetInvitationStatus(Guid eventId, Guid userId,[FromBody] bool hasAccepted)
     {
         var currentUser = CurrentUserService.CurrentUser;
-        if (currentUser == null)
-        {
-            return Unauthorized();
-        }
-
-        await participantService.SetInvitationStatus(eventId, userId, hasAccepted, currentUser);
+        
+        await participantService.SetInvitationStatus(eventId, userId, hasAccepted, currentUser!);
 
         return NoContent();
     }

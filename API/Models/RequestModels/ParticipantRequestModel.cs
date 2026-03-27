@@ -2,6 +2,9 @@ namespace API.Models.RequestModels;
 
 public class ParticipantRequestModel
 {
-    /// <example>email@outlook.com</example>
-    public string? Email { get; set; }
+    /// <example>dbd019be-37e3-45f4-100b-08de7dd3d531</example>
+    public Guid UserId { get; set; }
+    
+    /// <example>true</example>
+    public bool IsManager { get; set; }
 }
