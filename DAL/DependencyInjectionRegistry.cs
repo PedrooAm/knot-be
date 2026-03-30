@@ -1,4 +1,4 @@
-﻿﻿using DAL.Repositories.Implementations;
+﻿using DAL.Repositories.Implementations;
 using DAL.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,19 +18,22 @@ namespace DAL
 
             if (useOnlyInMemoryDatabase)
             {
-                // services.AddDbContextFactory<DbContext>(options =>
-                //     options.UseInMemoryDatabase("Context"));
+                
             }
             else
             {
                 services.AddDbContextFactory<DbContext>(options =>
                     options.UseSqlServer(
                         configuration.GetConnectionString("DefaultConnection"),
-                         x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+                        x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
             }
 
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+
             services.AddScoped<IEventRepository, EventRepository>();
+            services.AddScoped<IItemRepository, ItemRepository>(); 
+            
+            
         }
     }
 }

@@ -2,18 +2,23 @@
 
 namespace API.Middlewares
 {
-    public class CurrentUserMiddleware(RequestDelegate next)
+    public class CurrentUserMiddleware
     {
+        private readonly RequestDelegate _next;
+
+        public CurrentUserMiddleware(RequestDelegate next)
+        {
+            _next = next;
+        }
+
         public async Task Invoke(HttpContext context, ICurrentUserService currentUserService)
         {
-            var isAuthenticated = context.User.Identity!.IsAuthenticated;
-
-            if (isAuthenticated)
+            if (context.User?.Identity?.IsAuthenticated == true)
             {
                 await currentUserService.AuthenticateUser(context.User);
             }
 
-            await next(context);
+            await _next(context);
         }
     }
 
@@ -24,5 +29,4 @@ namespace API.Middlewares
             return builder.UseMiddleware<CurrentUserMiddleware>();
         }
     }
-
 }

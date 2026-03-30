@@ -5,29 +5,45 @@ using DAL.Models;
 
 namespace API.Services
 {
-    public class CurrentUserService(IUserService userService) : ICurrentUserService
+    public class CurrentUserService : ICurrentUserService
     {
-        public User? CurrentUser { get; private set; }
+        private readonly IUserService _userService;
 
-        public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
+        public CurrentUserService(IUserService userService)
         {
-            if (claimsPrincipal is { Identity.IsAuthenticated: true })
-            {
-                CurrentUser = await SetCurrentUser(claimsPrincipal);
-            }
+            _userService = userService;
         }
 
-        private async Task<User> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
+        private User? _currentUser;
+
+        public User CurrentUser =>
+            _currentUser ?? throw new UnauthorizedAccessException("User not authenticated");
+
+        public Guid UserId =>
+            CurrentUser.Id;
+
+        public async Task AuthenticateUser(ClaimsPrincipal claimsPrincipal)
         {
-            var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
+            if (claimsPrincipal?.Identity?.IsAuthenticated != true)
+                throw new UnauthorizedAccessException("User not authenticated");
 
-            if (emailClaim == null) throw new InvalidOperationException("Email claim not found.");
-            var userEmail = emailClaim.Value;
+            _currentUser = await LoadUser(claimsPrincipal);
+        }
 
-            var user = (await userService.GetBySearchModel(new UserSearchModel { Email = userEmail }))
-                .FirstOrDefault() ?? throw new InvalidOperationException("Unable to load user.");
+        private async Task<User> LoadUser(ClaimsPrincipal claimsPrincipal)
+        {
+            var email = claimsPrincipal.FindFirst(ClaimTypes.Email)?.Value;
 
-            var authUser = new User
+            if (string.IsNullOrEmpty(email))
+                throw new InvalidOperationException("Email claim not found.");
+
+            var user = (await _userService.GetBySearchModel(new UserSearchModel
+                       {
+                           Email = email
+                       })).FirstOrDefault()
+                       ?? throw new InvalidOperationException("User not found.");
+
+            return new User
             {
                 Id = user.Id,
                 Name = user.Name,
@@ -35,13 +51,11 @@ namespace API.Services
                 IsAdmin = user.IsAdmin,
                 Email = user.Email,
                 Initials = user.Initials,
+
                 Password = string.Empty,
                 PasswordHash = [],
                 PasswordSalt = [],
             };
-
-            return authUser;
-
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using BLL.Implementations;
 using BLL.Interfaces;
+using BLL.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BLL
@@ -11,6 +12,7 @@ namespace BLL
             services.AddScoped(typeof(IEntitiesService<,>), typeof(EntitiesService<,>));
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IEventService,EventService>();
+            services.AddScoped<IItemService, ItemService>();
         }
     }
 }
