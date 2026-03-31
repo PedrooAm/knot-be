@@ -10,6 +10,7 @@ public class Item : BaseEntity
     public  Guid CreatorUserId { get; set; }
     public  Guid? AssignedUserId {get; set;}
     public User? AssignedUser { get; set; }
-    public User? CreatorUser { get; set; } 
+    public User? CreatorUser { get; set; }
+    
     
 }

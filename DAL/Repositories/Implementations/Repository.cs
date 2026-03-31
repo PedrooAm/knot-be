@@ -185,10 +185,15 @@ namespace DAL.Repositories.Implementations
                 .ExecuteUpdateAsync(setPropertyAction, token);
         }
         
-        public async Task<int> DeleteMultipleLeafType(Expression<Func<T, bool>> expression,
-            CancellationTokenSource? token = null)
+        public async Task<int> DeleteMultipleLeafType(List<Guid> ids, CancellationTokenSource? token = null)
         {
-            return await _entities.Where(expression).ExecuteDeleteAsync();
+            var entities = _entities.Where(e => ids.Contains(e.Id)).ToList();
+
+            _entities.RemoveRange(entities);
+
+            await SaveChangesAsync(token);
+
+            return entities.Count;
         }
 
         private async Task<List<W>> ToListAsync<W>(IQueryable<W> query,
@@ -211,8 +216,7 @@ namespace DAL.Repositories.Implementations
             {
                 return await query.ToListAsync();
             }
-        }
-
+        } 
         public async Task SaveChangesAsync(CancellationTokenSource? token = null)
         {
             if (token != null)

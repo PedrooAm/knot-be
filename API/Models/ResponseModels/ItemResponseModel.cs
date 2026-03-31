@@ -8,6 +8,5 @@ namespace API.Models.ResponseModels;
         public Guid EventId { get; set; }
         public Guid CreatorUserId { get; set; }
         public Guid? AssignedUserId { get; set; }
-
-        public bool IsAccepted { get; set; } 
+        public bool HasAccepted{get; set;}
     }

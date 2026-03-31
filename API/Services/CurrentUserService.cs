@@ -13,35 +13,25 @@ namespace API.Services
         {
             _userService = userService;
         }
+        public User? CurrentUser { get; private set; }
+        public Guid UserId => CurrentUser?.Id ?? Guid.Empty; 
 
-        private User? _currentUser;
-
-        public User CurrentUser =>
-            _currentUser ?? throw new UnauthorizedAccessException("User not authenticated");
-
-        public Guid UserId =>
-            CurrentUser.Id;
-
-        public async Task AuthenticateUser(ClaimsPrincipal claimsPrincipal)
+        public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
-            if (claimsPrincipal?.Identity?.IsAuthenticated != true)
-                throw new UnauthorizedAccessException("User not authenticated");
-
-            _currentUser = await LoadUser(claimsPrincipal);
+            if (claimsPrincipal is { Identity.IsAuthenticated: true })
+            {
+                CurrentUser = await SetCurrentUser(claimsPrincipal);
+            }
         }
-
-        private async Task<User> LoadUser(ClaimsPrincipal claimsPrincipal)
+        private async Task<User> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
         {
-            var email = claimsPrincipal.FindFirst(ClaimTypes.Email)?.Value;
+            var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
 
-            if (string.IsNullOrEmpty(email))
-                throw new InvalidOperationException("Email claim not found.");
+            if (emailClaim == null) throw new InvalidOperationException("Email claim not found.");
+            var userEmail = emailClaim.Value;
 
-            var user = (await _userService.GetBySearchModel(new UserSearchModel
-                       {
-                           Email = email
-                       })).FirstOrDefault()
-                       ?? throw new InvalidOperationException("User not found.");
+            var user = (await _userService.GetBySearchModel(new UserSearchModel { Email = userEmail }))
+                .FirstOrDefault() ?? throw new InvalidOperationException("Unable to load user.");
 
             return new User
             {
@@ -51,10 +41,9 @@ namespace API.Services
                 IsAdmin = user.IsAdmin,
                 Email = user.Email,
                 Initials = user.Initials,
-
                 Password = string.Empty,
-                PasswordHash = [],
-                PasswordSalt = [],
+                PasswordHash = Array.Empty<byte>(),
+                PasswordSalt = Array.Empty<byte>(),
             };
         }
     }

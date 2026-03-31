@@ -18,7 +18,8 @@ namespace DAL
 
             if (useOnlyInMemoryDatabase)
             {
-                
+                // services.AddDbContextFactory<DbContext>(options =>
+                //     options.UseInMemoryDatabase("Context"));
             }
             else
             {
@@ -32,8 +33,6 @@ namespace DAL
 
             services.AddScoped<IEventRepository, EventRepository>();
             services.AddScoped<IItemRepository, ItemRepository>(); 
-            
-            
         }
     }
 }

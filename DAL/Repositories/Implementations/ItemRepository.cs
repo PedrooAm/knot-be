@@ -10,12 +10,11 @@ public class ItemRepository : Repository<Item>, IItemRepository
     public ItemRepository(DbContext dbContext, ILogger<ItemRepository> logger) 
         : base(dbContext, logger)
     {
-    }
-
-    public async Task<Item?> GetByIdAsync(Guid id)
-    {
+    } 
+    public override async Task<Item?> Get(Guid id)
+    { 
         return await DbContext.Set<Item>()
-            .Include(i => i.AssignedUser) 
+            .Include(i => i.AssignedUser)
             .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted);
     }
 

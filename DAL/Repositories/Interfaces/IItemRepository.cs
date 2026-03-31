@@ -6,6 +6,5 @@ namespace DAL.Repositories.Interfaces
     {
         Task<IEnumerable<Item>> GetByEventIdAsync(Guid eventId);
 
-        Task<Item?> GetByIdAsync(Guid id);
     }
 }
