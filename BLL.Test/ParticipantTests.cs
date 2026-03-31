@@ -85,7 +85,10 @@ public sealed class ParticipantTests
             .ReturnsAsync([]);
 
         // ACT
-        var act = async () => await _participantService.InviteParticipants(_eventId, [( _inviteeUser.Id, false )], _creatorUser);
+        var act = async () => await _participantService.InviteParticipants(
+            _eventId,
+            [new EventParticipant { UserId = _inviteeUser.Id, IsManager = false }],
+            _creatorUser);
 
         // ASSERT
         await act.Should().ThrowAsync<NotFoundException>();
@@ -108,7 +111,10 @@ public sealed class ParticipantTests
             .ReturnsAsync([new EventParticipant { EventId = _eventId, UserId = _inviteeUser.Id }]);
 
         // ACT
-        var result = await _participantService.InviteParticipants(_eventId, [( _inviteeUser.Id, false )], _creatorUser);
+        var result = await _participantService.InviteParticipants(
+            _eventId,
+            [new EventParticipant { UserId = _inviteeUser.Id, IsManager = false }],
+            _creatorUser);
 
         // ASSERT
         result.Should().BeEmpty();
@@ -138,7 +144,10 @@ public sealed class ParticipantTests
             .Returns(Task.CompletedTask);
 
         // ACT
-        var result = await _participantService.InviteParticipants(_eventId, [( _inviteeUser.Id, false )], _creatorUser);
+        var result = await _participantService.InviteParticipants(
+            _eventId,
+            [new EventParticipant { UserId = _inviteeUser.Id, IsManager = false }],
+            _creatorUser);
 
         // ASSERT
         var created = result.Single();

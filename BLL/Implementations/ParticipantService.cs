@@ -12,7 +12,7 @@ public class ParticipantService(
     : EntitiesService<EventParticipant, ParticipantSearchModel>(repository), IParticipantService
 {
     public async Task<IReadOnlyList<EventParticipant>> InviteParticipants(Guid eventId,
-        IReadOnlyList<(Guid UserId, bool IsManager)> participants,
+        IReadOnlyList<EventParticipant> participants,
         User currentUser)
     {
         if (participants == null || participants.Count == 0)
@@ -26,18 +26,18 @@ public class ParticipantService(
             throw new NotFoundException();
         }
 
-        var isCurrentUserManager = (await GetAll())
-            .Any(p => p.EventId == eventId && p.UserId == currentUser.Id && p.IsManager);
+        var allParticipants = await Repository.GetAll();
+        var existingParticipants = allParticipants.Where(p => p.EventId == eventId).ToList();
+        var isCurrentUserEventManager = existingParticipants
+            .Any(p => p.UserId == currentUser.Id && p.IsManager);
 
-        if (!currentUser.IsAdmin && ev.CreatorUserId != currentUser.Id && !isCurrentUserManager)
+        if (ev.CreatorUserId != currentUser.Id && !isCurrentUserEventManager)
         {
             throw new CustomException("You do not have permission to invite participants.");
         }
 
-        var existingParticipants = await GetBySearchModel(new ParticipantSearchModel { EventId = eventId });
         var existingUserIds = new HashSet<Guid>(existingParticipants.Select(p => p.UserId));
-        var results = new List<EventParticipant>(participants.Count);
-        var newUserIds = new HashSet<Guid>();
+        var results = new List<EventParticipant>(participants.Count);   
         foreach (var participant in participants)
         {
             if (participant.UserId == Guid.Empty)
@@ -45,7 +45,7 @@ public class ParticipantService(
                 throw new CustomException("User is required.");
             }
 
-            if (existingUserIds.Contains(participant.UserId) || !newUserIds.Add(participant.UserId))
+            if (!existingUserIds.Add(participant.UserId))
             {
                 continue;
             }

@@ -20,12 +20,8 @@ public class EventController(
         Guid eventId,
         [FromBody] List<ParticipantRequestModel> participants)
     {
-        var currentUser = CurrentUserService.CurrentUser;
-
-        var participantsList = participants
-            .Select(m => (m.UserId, m.IsManager))
-            .ToList();
-        var entities = await participantService.InviteParticipants(eventId, participantsList, currentUser!);
+        var participantsList = Mapper.Map<List<EventParticipant>>(participants);
+        var entities = await participantService.InviteParticipants(eventId, participantsList, CurrentUserService.CurrentUser!);
 
         var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(entities);
         return Created($"api/events/{eventId}/participants", response);
@@ -42,9 +38,7 @@ public class EventController(
     [HttpGet("{eventId}/participants")]
     public async Task<ActionResult<IEnumerable<ParticipantResponseModel>>> GetParticipants(Guid eventId)
     {
-        var currentUser = CurrentUserService.CurrentUser;
-
-        var participants = await participantService.GetParticipantsForEvent(eventId, currentUser!);
+        var participants = await participantService.GetParticipantsForEvent(eventId, CurrentUserService.CurrentUser!);
         var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(participants);
         return Ok(response);
     }
@@ -52,9 +46,7 @@ public class EventController(
     [HttpPatch("{eventId}/participants/{userId:guid}")]
     public async Task<IActionResult> SetInvitationStatus(Guid eventId, Guid userId,[FromBody] bool hasAccepted)
     {
-        var currentUser = CurrentUserService.CurrentUser;
-        
-        await participantService.SetInvitationStatus(eventId, userId, hasAccepted, currentUser!);
+        await participantService.SetInvitationStatus(eventId, userId, hasAccepted, CurrentUserService.CurrentUser!);
 
         return NoContent();
     }

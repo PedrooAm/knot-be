@@ -1,4 +1,4 @@
-﻿using API.Models.RequestModels;
+﻿﻿using API.Models.RequestModels;
 using API.Models.ResponseModels;
 using AutoMapper;
 using DAL.Models;
@@ -19,4 +19,3 @@ namespace API.Models.Mapper
         }
     }
 }
-
