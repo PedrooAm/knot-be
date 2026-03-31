@@ -5,17 +5,9 @@ using DAL.Models;
 
 namespace API.Services
 {
-    public class CurrentUserService : ICurrentUserService
+    public class CurrentUserService(IUserService userService) : ICurrentUserService
     {
-        private readonly IUserService _userService;
-
-        public CurrentUserService(IUserService userService)
-        {
-            _userService = userService;
-        }
         public User? CurrentUser { get; private set; }
-        public Guid UserId => CurrentUser?.Id ?? Guid.Empty; 
-
         public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
             if (claimsPrincipal is { Identity.IsAuthenticated: true })
@@ -30,10 +22,10 @@ namespace API.Services
             if (emailClaim == null) throw new InvalidOperationException("Email claim not found.");
             var userEmail = emailClaim.Value;
 
-            var user = (await _userService.GetBySearchModel(new UserSearchModel { Email = userEmail }))
+            var user = (await userService.GetBySearchModel(new UserSearchModel { Email = userEmail }))
                 .FirstOrDefault() ?? throw new InvalidOperationException("Unable to load user.");
 
-            return new User
+            var authUser = new User
             {
                 Id = user.Id,
                 Name = user.Name,
@@ -42,9 +34,11 @@ namespace API.Services
                 Email = user.Email,
                 Initials = user.Initials,
                 Password = string.Empty,
-                PasswordHash = Array.Empty<byte>(),
-                PasswordSalt = Array.Empty<byte>(),
+                PasswordHash = [],
+                PasswordSalt = [],
             };
+            return authUser;
+
         }
     }
 }

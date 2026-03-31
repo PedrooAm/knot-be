@@ -29,8 +29,7 @@ namespace DAL
                         x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
             }
 
-            services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-
+            services.AddScoped(typeof(IRepository<>), typeof(Repository<>)); 
             services.AddScoped<IEventRepository, EventRepository>();
             services.AddScoped<IItemRepository, ItemRepository>(); 
         }

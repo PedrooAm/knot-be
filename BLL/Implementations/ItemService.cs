@@ -1,140 +1,112 @@
 using BLL.Interfaces;
+using DAL.Filters;
 using DAL.Models;
 using DAL.Repositories.Interfaces;
 
 namespace BLL.Implementations;
 
-public class ItemService :IItemService
+public class ItemService : EntitiesService<Item, ItemSearchModel>, IItemService
 {
-    private readonly IItemRepository _repository;
+    private readonly IItemRepository _itemRepository;
 
-    public ItemService(IItemRepository repository)
+    public ItemService(IItemRepository itemRepository)
+        : base(itemRepository)
     {
-        _repository = repository;
+        _itemRepository = itemRepository;
     }
 
-    public async Task<Item> CreateAsync(Item item, Guid loggedUserId)
-    {
-        
-        item.CreatorUserId = loggedUserId;
-        item.HasAccepted = (item.AssignedUserId == loggedUserId);
-
-        await _repository.Insert(item);
-        return item;
-    }
-
-    public async Task<List<Item>> CreateAsync(IEnumerable<Item> items, Guid loggedUserId)
+    public async Task<List<Item>> CreateMultipleAsync(IEnumerable<Item> items, Guid loggedUserId)
     {
         var itemList = items.ToList();
 
         foreach (var item in itemList)
         {
             item.CreatorUserId = loggedUserId;
-            item.HasAccepted = (item.AssignedUserId == loggedUserId);
+            item.HasAccepted = item.AssignedUserId == loggedUserId;
         }
 
-        await _repository.InsertMultiple(itemList);
+        await _itemRepository.InsertMultiple(itemList);
         return itemList;
+    }
+
+    public override async Task Insert(Item entity, User? currentUser = null, CancellationTokenSource? token = null)
+    {
+        if (currentUser == null)
+            throw new ArgumentNullException(nameof(currentUser));
+
+        entity.CreatorUserId = currentUser.Id;
+        entity.HasAccepted = entity.AssignedUserId == currentUser.Id;
+
+        await base.Insert(entity, currentUser, token);
+    }
+
+    public override async Task Update(Item entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
+    {
+        var existingItem = await Get(entity.Id)
+            ?? throw new KeyNotFoundException("Item not found");
+
+        existingItem.Name = entity.Name;
+        existingItem.Amount = entity.Amount;
+existingItem.IsOptional = entity.IsOptional;
+        existingItem.AssignedUserId = entity.AssignedUserId;
+        existingItem.EventId = entity.EventId;
+
+        await base.Update(existingItem, currentUser, saveChanges, token);
+    }
+
+    public override async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
+    {
+        if (currentUser == null)
+            throw new ArgumentNullException(nameof(currentUser));
+
+        var item = await Get(id)
+            ?? throw new KeyNotFoundException("Item not found");
+
+        if (item.CreatorUserId != currentUser.Id)
+            throw new UnauthorizedAccessException("You don't have permission to delete.");
+
+        await base.Delete(item, currentUser, token);
     }
 
     public async Task<IEnumerable<Item>> GetByEventIdAsync(Guid eventId)
     {
-        return await _repository.GetByEventIdAsync(eventId);
+        return await _itemRepository.GetByEventIdAsync(eventId);
     }
 
     public async Task AssignAsync(Guid itemId, Guid? userId, Guid loggedUserId)
     {
-        var item = await _repository.Get(itemId) ?? throw new KeyNotFoundException("Item not found");
+        var item = await Get(itemId)
+            ?? throw new KeyNotFoundException("Item not found");
 
         item.AssignedUserId = userId;
-        item.HasAccepted =userId == loggedUserId;
+        item.HasAccepted = userId == loggedUserId;
 
-        await _repository.Update(item);
+        await base.Update(item);
     }
 
-    public async Task AcceptAsync(Guid itemId, Guid loggedUserId)
-    {
-        var item = await _repository.Get(itemId) ?? throw new KeyNotFoundException("Item not found");
+    public Task AcceptAsync(Guid itemId, Guid loggedUserId)
+        => SetStatusAsync(itemId, true, loggedUserId);
 
-        if (item.AssignedUserId != loggedUserId)
-        {
-            throw new UnauthorizedAccessException("You are not allowed to accept.");
-        }
-
-        item.HasAccepted = true;
-
-        await _repository.Update(item);
-    }
-
-    public async Task DeclineAsync(Guid itemId, Guid loggedUserId)
-    {
-        var item = await _repository.Get(itemId) ?? throw new KeyNotFoundException("Item not found");
-
-        if (item.AssignedUserId != loggedUserId)
-        {
-            throw new UnauthorizedAccessException("You are not allowed to refuse.");
-        }
-
-        item.HasAccepted = false;
-        item.AssignedUserId = null;
-
-        await _repository.Update(item);
-    }
+    public Task DeclineAsync(Guid itemId, Guid loggedUserId)
+        => SetStatusAsync(itemId, false, loggedUserId);
 
     public async Task SetStatusAsync(Guid itemId, bool accepted, Guid loggedUserId)
     {
-        var item = await _repository.Get(itemId)
-                   ?? throw new KeyNotFoundException("Item not found");
+        var item = await Get(itemId)
+            ?? throw new KeyNotFoundException("Item not found");
 
         if (item.AssignedUserId != loggedUserId)
             throw new UnauthorizedAccessException("Not allowed");
 
-        if (accepted)
-        {
-            item.HasAccepted = true;
-        }
-        else
-        {
-            item.HasAccepted = false;
+        item.HasAccepted = accepted;
+if (!accepted)
             item.AssignedUserId = null;
-        }
 
-        await _repository.Update(item);
-    }
-    public async Task UpdateAsync(Item item, Guid loggedUserId)
-    {
-        var existing = await _repository.Get(item.Id)
-                       ?? throw new KeyNotFoundException("Item not found");
-
-        if (existing.CreatorUserId != loggedUserId)
-            throw new UnauthorizedAccessException("No permission");
-
-        existing.Name = item.Name;
-        existing.AssignedUserId = item.AssignedUserId;
-
-        await _repository.Update(existing);
-    }
-    public async Task DeleteAsync(Guid itemId)
-    {
-        await _repository.DeleteById(itemId);
-    }
-
-    public async Task DeleteAsync(Guid itemId, Guid loggedUserId)
-    {
-        var item = await _repository.Get(itemId) ?? throw new KeyNotFoundException("Item not found");
-
-        if (item.CreatorUserId != loggedUserId)
-        {
-            throw new UnauthorizedAccessException("You don't have permission to delete.");
-        }
-
-        await _repository.DeleteById(itemId);
+        await base.Update(item);
     }
 
     public async Task DeleteMultipleAsync(IEnumerable<Guid> itemIds)
     {
-        await _repository.DeleteMultipleLeafType(itemIds.ToList());
+        await _itemRepository.DeleteMultipleLeafType(itemIds.ToList());
     }
-
-    
 }
