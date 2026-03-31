@@ -4,24 +4,17 @@ using DAL.Repositories.Interfaces;
 
 namespace BLL.Implementations;
 
-public class ItemService :IItemService
+public class ItemService : IItemService
 {
     private readonly IItemRepository _repository;
+    private IItemService _itemServiceImplementation;
 
     public ItemService(IItemRepository repository)
     {
         _repository = repository;
     }
 
-    public async Task<Item> CreateAsync(Item item, Guid loggedUserId)
-    {
-        
-        item.CreatorUserId = loggedUserId;
-        item.HasAccepted = (item.AssignedUserId == loggedUserId);
-
-        await _repository.Insert(item);
-        return item;
-    }
+    
 
     public async Task<List<Item>> CreateAsync(IEnumerable<Item> items, Guid loggedUserId)
     {
@@ -52,33 +45,19 @@ public class ItemService :IItemService
         await _repository.Update(item);
     }
 
-    public async Task AcceptAsync(Guid itemId, Guid loggedUserId)
+    public Task AcceptAsync(Guid itemId, Guid loggedUserId)
     {
-        var item = await _repository.Get(itemId) ?? throw new KeyNotFoundException("Item not found");
-
-        if (item.AssignedUserId != loggedUserId)
-        {
-            throw new UnauthorizedAccessException("You are not allowed to accept.");
-        }
-
-        item.HasAccepted = true;
-
-        await _repository.Update(item);
+        throw new NotImplementedException();
     }
 
-    public async Task DeclineAsync(Guid itemId, Guid loggedUserId)
+    public Task DeclineAsync(Guid itemId, Guid loggedUserId)
     {
-        var item = await _repository.Get(itemId) ?? throw new KeyNotFoundException("Item not found");
+        throw new NotImplementedException();
+    }
 
-        if (item.AssignedUserId != loggedUserId)
-        {
-            throw new UnauthorizedAccessException("You are not allowed to refuse.");
-        }
-
-        item.HasAccepted = false;
-        item.AssignedUserId = null;
-
-        await _repository.Update(item);
+    public Task DeleteAsync(Guid itemId)
+    {
+        throw new NotImplementedException();
     }
 
     public async Task SetStatusAsync(Guid itemId, bool accepted, Guid loggedUserId)
@@ -101,22 +80,10 @@ public class ItemService :IItemService
 
         await _repository.Update(item);
     }
-    public async Task UpdateAsync(Item item, Guid loggedUserId)
+
+    public Task UpdateAsync(Item item, Guid userId)
     {
-        var existing = await _repository.Get(item.Id)
-                       ?? throw new KeyNotFoundException("Item not found");
-
-        if (existing.CreatorUserId != loggedUserId)
-            throw new UnauthorizedAccessException("No permission");
-
-        existing.Name = item.Name;
-        existing.AssignedUserId = item.AssignedUserId;
-
-        await _repository.Update(existing);
-    }
-    public async Task DeleteAsync(Guid itemId)
-    {
-        await _repository.DeleteById(itemId);
+        throw new NotImplementedException();
     }
 
     public async Task DeleteAsync(Guid itemId, Guid loggedUserId)

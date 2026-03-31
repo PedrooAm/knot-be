@@ -4,7 +4,6 @@ namespace BLL.Interfaces;
 
 public interface IItemService
 {
-    Task<Item> CreateAsync(Item item, Guid loggedUserId);
     
     Task<List<Item>> CreateAsync(IEnumerable<Item> items, Guid loggedUserId);
     

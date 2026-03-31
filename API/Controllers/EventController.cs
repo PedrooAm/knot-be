@@ -39,7 +39,7 @@ namespace API.Controllers
         }
 
         [HttpPost("{eventId:guid}/items")]
-        public async Task<IActionResult> CreateItemForEvent
+        public async Task<IActionResult>  AddItemsToEvent
             (Guid eventId, 
                 [FromBody] IEnumerable<ItemRequestModel> requests)
         {
@@ -48,9 +48,9 @@ namespace API.Controllers
             foreach (var item in items) 
             {
                 item.EventId = eventId;
-                item.CreatorUserId = currentUserService.UserId;
+                item.CreatorUserId = currentUserService.CurrentUser.Id;
             }
-            var created = await itemService.CreateAsync(items, currentUserService.UserId);
+            var created = await itemService.CreateAsync(items, currentUserService.CurrentUser.Id);
             var response = mapper.Map<IEnumerable<ItemResponseModel>>(created);
             
             return Ok(response);
@@ -58,37 +58,24 @@ namespace API.Controllers
         [HttpPatch("{eventId:guid}/items/{itemId:guid}/assign/{assignedUserId?}")]
         public async Task<IActionResult> AssignItem(Guid eventId, Guid itemId, Guid? assignedUserId = null)
         {
-            await itemService.AssignAsync(
-                itemId,
-                assignedUserId,
-                currentUserService.UserId); 
+            await itemService.AssignAsync(itemId, assignedUserId, currentUserService.CurrentUser.Id); 
             return NoContent();
         }
         [HttpPatch("{eventId:guid}/items/{itemId:guid}/status")]
-        public async Task<IActionResult> SetItemStatus(
-            Guid eventId,
-            Guid itemId,
-            [FromQuery] bool accepted) 
+        public async Task<IActionResult> SetItemStatus(Guid eventId, Guid itemId, [FromQuery] bool accepted) 
         {
-            await itemService.SetStatusAsync(
-                itemId,
-                accepted,
-                currentUserService.UserId);
-
+            await itemService.SetStatusAsync(itemId, accepted, currentUserService.CurrentUser.Id); 
             return NoContent();
         }
         
         [HttpPatch("{eventId:guid}/items/{itemId:guid}")]
-        public async Task<IActionResult> UpdateItem(
-            Guid eventId,
-            Guid itemId,
-            [FromBody] ItemRequestModel request)
+        public async Task<IActionResult> UpdateItem(Guid eventId, Guid itemId, [FromBody] ItemRequestModel request)
         {
             var item = mapper.Map<Item>(request);
             item.Id = itemId;
             item.EventId = eventId;
 
-            await itemService.UpdateAsync(item, currentUserService.UserId);
+            await itemService.UpdateAsync(item,currentUserService.CurrentUser.Id);
             return NoContent();
         }
         
@@ -102,7 +89,7 @@ namespace API.Controllers
         [HttpDelete("{eventId:guid}/items/{itemId:guid}")]
         public async Task<IActionResult> DeleteItem(Guid eventId, Guid itemId) 
         {
-            await itemService.DeleteAsync(itemId, currentUserService.UserId);
+            await itemService.DeleteAsync(itemId, currentUserService.CurrentUser.Id);
             return NoContent();
         }
     }

@@ -28,10 +28,10 @@ public class ItemServiceTests
         };
 
         // Act
-        var result = await _itemService.CreateAsync(item, loggedUserId);
+        var result = await _itemService.CreateAsync(new []{item}, loggedUserId);
 
         // Assert
-        Assert.True(result.HasAccepted);
+        Assert.True(result.First().HasAccepted);
         _itemRepoMock.Verify(x => x.Insert(It.IsAny<Item>(), null), Times.Once);
     }
 
@@ -48,10 +48,9 @@ public class ItemServiceTests
         };
 
         // Act
-        var result = await _itemService.CreateAsync(item, loggedUserId);
-
+        var result = await _itemService.CreateAsync(new[] { item }, loggedUserId);
         // Assert
-        Assert.False(result.HasAccepted);
+        Assert.False(result.First().HasAccepted);
     }
 
     [Fact]
