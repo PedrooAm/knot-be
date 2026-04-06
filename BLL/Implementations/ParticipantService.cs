@@ -27,7 +27,13 @@ public class ParticipantService(
         }
 
         var allParticipants = await Repository.GetAll();
-        var existingParticipants = allParticipants.Where(p => p.EventId == eventId).ToList();
+        var existingParticipants = (await Repository.GetBySearchModel(
+            new ParticipantSearchModel { EventId = eventId })).ToList();
+        
+        if (existingParticipants.Count == 0)
+        {
+            existingParticipants = allParticipants.Where(p => p.EventId == eventId).ToList();
+        }
         var isCurrentUserEventManager = existingParticipants
             .Any(p => p.UserId == currentUser.Id && p.IsManager);
 
@@ -37,7 +43,7 @@ public class ParticipantService(
         }
 
         var existingUserIds = new HashSet<Guid>(existingParticipants.Select(p => p.UserId));
-        var results = new List<EventParticipant>(participants.Count);   
+        var participantsToInsert = new List<EventParticipant>(participants.Count);   
         foreach (var participant in participants)
         {
             if (participant.UserId == Guid.Empty)
@@ -58,15 +64,15 @@ public class ParticipantService(
                 IsManager = participant.IsManager
             };
 
-            results.Add(entity);
+            participantsToInsert.Add(entity);
         }
 
-        if (results.Count > 0)
+        if (participantsToInsert.Count > 0)
         {
-            await Repository.InsertMultiple(results);
+            await Repository.InsertMultiple(participantsToInsert);
         }
 
-        return results;
+        return participantsToInsert;
     }
 
     public async Task SetInvitationStatus(Guid eventId, Guid userId, bool hasAccepted, User currentUser)
