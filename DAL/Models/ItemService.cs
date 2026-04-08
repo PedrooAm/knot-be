@@ -1,5 +1,5 @@
 namespace DAL.Models;
-public class Item : BaseEntity
+public class ItemService : BaseEntity
 {
     public required String Name { get; set; }
     public  int Amount { get; set; }

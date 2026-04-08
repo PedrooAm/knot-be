@@ -89,7 +89,7 @@ if (!accepted)
 
         await base.Update(item);
     }
-    public async Task DeleteItemsAsync(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
+    public override async Task Delete(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
     {
         if (currentUser == null)
             throw new ArgumentNullException(nameof(currentUser));
@@ -98,13 +98,17 @@ if (!accepted)
         if (!idsList.Any())
             return;
         var items = new List<DAL.Models.ItemService>();
+
         foreach (var id in idsList)
         {
-            var item = await Get(id) ?? throw new KeyNotFoundException($"Item with ID {id} not found");
+            var item = await Get(id) 
+                       ?? throw new KeyNotFoundException($"Item with ID {id} not found.");
+        
+            if (item.CreatorUserId != currentUser.Id)
+                throw new UnauthorizedAccessException($"You do not have permission to delete the item.: {item.Name ?? id.ToString()}");
+
             items.Add(item);
         }
-        if (items.Any(i => i.CreatorUserId != currentUser.Id))
-            throw new UnauthorizedAccessException("You don't have permission to delete some of the items.");
         await _itemRepository.DeleteMultipleLeafType(idsList);
     }
 }

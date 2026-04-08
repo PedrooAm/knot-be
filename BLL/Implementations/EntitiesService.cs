@@ -80,5 +80,9 @@ namespace BLL.Implementations
         protected virtual async Task FinishInsert(T entity)
         {
         }
+        public virtual Task Delete(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

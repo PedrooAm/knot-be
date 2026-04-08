@@ -180,7 +180,7 @@ public class ItemTests
     {
         // ACT & ASSERT
         await Assert.ThrowsAsync<ArgumentNullException>(() =>
-            _itemService.DeleteItemsAsync(new[] { Guid.NewGuid() }, null));
+            _itemService.Delete(new[] { Guid.NewGuid() }, null));
     }
     [Fact]
     public async Task DeleteItemsAsync_WhenListIsEmpty_ShouldNotDeleteAnything()
@@ -189,7 +189,7 @@ public class ItemTests
         var currentUser = CreateUser(Guid.NewGuid());
 
         // ACT
-        await _itemService.DeleteItemsAsync(Array.Empty<Guid>(), currentUser);
+        await _itemService.Delete(Array.Empty<Guid>(), currentUser);
 
         // ASSERT
         _itemRepoMock.Verify(
@@ -207,7 +207,7 @@ public class ItemTests
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            _itemService.DeleteItemsAsync(new[] { itemId }, currentUser));
+            _itemService.Delete(new[] { itemId }, currentUser));
     }
     [Fact]
     public async Task DeleteItemsAsync_WhenUserDoesNotOwnAllItems_ShouldThrowUnauthorized()
@@ -227,7 +227,7 @@ public class ItemTests
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            _itemService.DeleteItemsAsync(new[] { firstId, secondId }, currentUser));
+            _itemService.Delete(new[] { firstId, secondId }, currentUser));
     }
     [Fact]
     public async Task DeleteItemsAsync_WhenAllItemsBelongToUser_ShouldCallDeleteMultipleLeafType()
@@ -246,7 +246,7 @@ public class ItemTests
             .ReturnsAsync(CreateItem(id: secondId, creatorUserId: currentUserId));
 
         // ACT
-        await _itemService.DeleteItemsAsync(new[] { firstId, secondId }, currentUser);
+        await _itemService.Delete(new[] { firstId, secondId }, currentUser);
 
         // ASSERT
         _itemRepoMock.Verify(x =>

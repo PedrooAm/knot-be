@@ -89,7 +89,7 @@ namespace API.Controllers
             var currentUser = CurrentUserService.CurrentUser
                               ?? throw new UnauthorizedAccessException();
 
-            await itemService.DeleteItemsAsync(itemIds, currentUser);
+            await itemService.Delete(itemIds, currentUser);
             return NoContent();
         }
     }
