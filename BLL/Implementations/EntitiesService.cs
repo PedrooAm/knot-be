@@ -12,19 +12,6 @@ namespace BLL.Implementations
         where TFilter : BaseSearchModel<T>
     {
         protected readonly IRepository<T> Repository = repository;
-
-        public async Task Delete(T entity, User? currentUser = null, CancellationTokenSource? token = null)
-        {
-            await Repository.Delete(entity, token);
-        }
-
-        public virtual async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
-        {
-            var entity = await Get(id);
-
-            await Delete(entity, currentUser, token);
-        }
-
         public virtual async Task<T?> Get(Guid id)
         {
             return await Repository.Get(id);
@@ -80,9 +67,27 @@ namespace BLL.Implementations
         protected virtual async Task FinishInsert(T entity)
         {
         }
-        public virtual Task Delete(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
+        public async Task Delete(T entity, User? currentUser = null, CancellationTokenSource? token = null)
         {
-            throw new NotImplementedException();
+            await Delete(new List<Guid> { entity.Id }, currentUser, token);
+        }
+
+        public virtual async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
+        {
+            await Delete(new List<Guid> { id }, currentUser, token);
+        }
+
+        public virtual async Task Delete(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
+        {
+            foreach (var id in itemIds)
+            {
+                var entity = await Get(id);
+
+                if (entity == null)
+                    throw new NotFoundException(GenericConsts.Entity);
+
+                await Repository.Delete(entity, token);
+            }
         }
     }
 }
