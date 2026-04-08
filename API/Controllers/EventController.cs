@@ -43,7 +43,7 @@ namespace API.Controllers
             Guid eventId,
             [FromBody] IEnumerable<ItemRequestModel> requests)
 {
-            var items = mapper.Map<IEnumerable<Item>>(requests).ToList();
+            var items = mapper.Map<IEnumerable<ItemService>>(requests).ToList();
 
             foreach (var item in items)
             {
@@ -73,7 +73,7 @@ namespace API.Controllers
         [HttpPatch("{eventId:guid}/items/{itemId:guid}")]
         public async Task<IActionResult> UpdateItem(Guid eventId, Guid itemId, [FromBody] ItemRequestModel request)
         {
-            var item = mapper.Map<Item>(request);
+            var item = mapper.Map<ItemService>(request);
             item.Id = itemId;
             item.EventId = eventId;
 

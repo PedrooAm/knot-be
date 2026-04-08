@@ -1,7 +1,7 @@
 ﻿using API.Services;
 
 namespace API.Middlewares
-{
+{ 
     public class CurrentUserMiddleware(RequestDelegate next)
     {
         public async Task Invoke(HttpContext context, ICurrentUserService currentUserService)
@@ -16,7 +16,6 @@ namespace API.Middlewares
             await next(context);
         }
     }
-
     public static class CurrentUserMiddlewareExtensions
     {
         public static IApplicationBuilder UseCurrentUserMiddleware(this IApplicationBuilder builder)
@@ -24,5 +23,4 @@ namespace API.Middlewares
             return builder.UseMiddleware<CurrentUserMiddleware>();
         }
     }
-
 }
