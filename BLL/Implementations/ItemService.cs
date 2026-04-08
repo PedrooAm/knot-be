@@ -5,7 +5,7 @@ using DAL.Repositories.Interfaces;
 
 namespace BLL.Implementations;
 
-public class ItemService : EntitiesService<Item, ItemSearchModel>, IItemService
+public class ItemService : EntitiesService<DAL.Models.ItemService, ItemSearchModel>, IItemService
 {
     private readonly IItemRepository _itemRepository;
 
@@ -15,7 +15,7 @@ public class ItemService : EntitiesService<Item, ItemSearchModel>, IItemService
         _itemRepository = itemRepository;
     }
 
-    public async Task<List<Item>> CreateMultipleAsync(IEnumerable<Item> items, Guid loggedUserId)
+    public async Task<List<DAL.Models.ItemService>> CreateMultipleAsync(IEnumerable<DAL.Models.ItemService> items, Guid loggedUserId)
     {
         var itemList = items.ToList();
 
@@ -29,7 +29,7 @@ public class ItemService : EntitiesService<Item, ItemSearchModel>, IItemService
         return itemList;
     }
 
-    public override async Task Insert(Item entity, User? currentUser = null, CancellationTokenSource? token = null)
+    public override async Task Insert(DAL.Models.ItemService entity, User? currentUser = null, CancellationTokenSource? token = null)
     {
         if (currentUser == null)
             throw new ArgumentNullException(nameof(currentUser));
@@ -40,20 +40,20 @@ public class ItemService : EntitiesService<Item, ItemSearchModel>, IItemService
         await base.Insert(entity, currentUser, token);
     }
 
-    public override async Task Update(Item entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
+    public override async Task Update(DAL.Models.ItemService entity, User? currentUser = null, bool saveChanges = true, CancellationTokenSource? token = null)
     {
         var existingItem = await Get(entity.Id)
             ?? throw new KeyNotFoundException("Item not found");
 
         existingItem.Name = entity.Name;
         existingItem.Amount = entity.Amount;
-existingItem.IsOptional = entity.IsOptional;
+        existingItem.IsOptional = entity.IsOptional;
         existingItem.AssignedUserId = entity.AssignedUserId;
         existingItem.EventId = entity.EventId;
 
         await base.Update(existingItem, currentUser, saveChanges, token);
     }
-    public async Task<IEnumerable<Item>> GetByEventIdAsync(Guid eventId)
+    public async Task<IEnumerable<DAL.Models.ItemService>> GetByEventIdAsync(Guid eventId)
     {
         return await _itemRepository.GetByEventIdAsync(eventId);
     }
@@ -97,7 +97,7 @@ if (!accepted)
         var idsList = itemIds.ToList();
         if (!idsList.Any())
             return;
-        var items = new List<Item>();
+        var items = new List<DAL.Models.ItemService>();
         foreach (var id in idsList)
         {
             var item = await Get(id) ?? throw new KeyNotFoundException($"Item with ID {id} not found");
