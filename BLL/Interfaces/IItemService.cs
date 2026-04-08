@@ -11,5 +11,6 @@ public interface IItemService : IEntitiesService<Item, ItemSearchModel>
     Task AcceptAsync(Guid itemId, Guid loggedUserId);
     Task DeclineAsync(Guid itemId, Guid loggedUserId);
     Task SetStatusAsync(Guid itemId, bool accepted, Guid loggedUserId);
-    Task DeleteMultipleAsync(IEnumerable<Guid> itemIds);
+    Task DeleteItemsAsync(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null);
+    
 }

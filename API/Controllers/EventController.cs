@@ -84,9 +84,12 @@ namespace API.Controllers
         [HttpDelete("{eventId:guid}/items")]
         public async Task<IActionResult> DeleteItems(
             Guid eventId,
-            [FromBody] IEnumerable<Guid> itemIds)
+            [FromQuery] Guid[] itemIds)
         {
-            await itemService.DeleteMultipleAsync(itemIds);
+            var currentUser = CurrentUserService.CurrentUser
+                              ?? throw new UnauthorizedAccessException();
+
+            await itemService.DeleteItemsAsync(itemIds, currentUser);
             return NoContent();
         }
     }

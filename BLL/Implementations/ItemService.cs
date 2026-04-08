@@ -53,21 +53,6 @@ existingItem.IsOptional = entity.IsOptional;
 
         await base.Update(existingItem, currentUser, saveChanges, token);
     }
-
-    public override async Task DeleteById(Guid id, User? currentUser = null, CancellationTokenSource? token = null)
-    {
-        if (currentUser == null)
-            throw new ArgumentNullException(nameof(currentUser));
-
-        var item = await Get(id)
-            ?? throw new KeyNotFoundException("Item not found");
-
-        if (item.CreatorUserId != currentUser.Id)
-            throw new UnauthorizedAccessException("You don't have permission to delete.");
-
-        await base.Delete(item, currentUser, token);
-    }
-
     public async Task<IEnumerable<Item>> GetByEventIdAsync(Guid eventId)
     {
         return await _itemRepository.GetByEventIdAsync(eventId);
@@ -104,9 +89,22 @@ if (!accepted)
 
         await base.Update(item);
     }
-
-    public async Task DeleteMultipleAsync(IEnumerable<Guid> itemIds)
+    public async Task DeleteItemsAsync(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
     {
-        await _itemRepository.DeleteMultipleLeafType(itemIds.ToList());
+        if (currentUser == null)
+            throw new ArgumentNullException(nameof(currentUser));
+
+        var idsList = itemIds.ToList();
+        if (!idsList.Any())
+            return;
+        var items = new List<Item>();
+        foreach (var id in idsList)
+        {
+            var item = await Get(id) ?? throw new KeyNotFoundException($"Item with ID {id} not found");
+            items.Add(item);
+        }
+        if (items.Any(i => i.CreatorUserId != currentUser.Id))
+            throw new UnauthorizedAccessException("You don't have permission to delete some of the items.");
+        await _itemRepository.DeleteMultipleLeafType(idsList);
     }
 }
