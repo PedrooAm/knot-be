@@ -1,5 +1,5 @@
 namespace DAL.Models;
-public class ItemService : BaseEntity
+public class Item : BaseEntity
 {
     public required String Name { get; set; }
     public  int Amount { get; set; }
@@ -11,6 +11,4 @@ public class ItemService : BaseEntity
     public  Guid? AssignedUserId {get; set;}
     public User? AssignedUser { get; set; }
     public User? CreatorUser { get; set; }
-    
-    
 }

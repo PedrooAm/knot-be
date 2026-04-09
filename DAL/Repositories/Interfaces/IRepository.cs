@@ -28,7 +28,7 @@ namespace DAL.Repositories.Interfaces
         public Task<int> UpdateMultipleLeafType(
             Expression<Func<T, bool>> predicate, Action<UpdateSettersBuilder<T>> setPropertyAction,
             CancellationToken token = default);
-        Task<int> DeleteMultipleLeafType(List<Guid> expression,
+        Task<int> DeleteMultipleLeafType(Expression<Func<T, bool>> expression,
             CancellationTokenSource? token = null);
         Task SaveChangesAsync(CancellationTokenSource? token = null);
     }

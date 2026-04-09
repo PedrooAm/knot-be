@@ -84,6 +84,10 @@ namespace BLL.Implementations
         protected virtual async Task FinishInsert(T entity)
         {
         }
-       
+
+        public virtual Task Delete(Guid eventId, Guid[]? itemIds, string? name, User currentUser)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
