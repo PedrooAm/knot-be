@@ -71,4 +71,18 @@ public class EventController(
 
         return NoContent();
     }
+
+/// <summary>
+/// Delete participants by id
+/// </summary>
+/// <param name="eventId"></param>
+/// <param name="userId"></param>
+/// <returns></returns>
+    [HttpDelete("{eventId}/participants/{userId:guid}")]
+    public async Task<IActionResult> RemoveParticipants(Guid eventId, Guid userId)
+    {
+        await participantService.RemoveParticipant(eventId, userId, CurrentUserService.CurrentUser!);
+        
+        return NoContent();
+    }
 }

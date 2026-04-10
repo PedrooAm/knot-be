@@ -92,12 +92,19 @@ public class ParticipantService(
 
     public async Task<IReadOnlyList<EventParticipant>> GetParticipantsForEvent(Guid eventId, User currentUser)
     {
-        var canSeePending = currentUser.IsAdmin;
+        var ev = await eventRepository.Get(eventId);
+        if (ev == null)
+        {
+            throw new NotFoundException();
+        }
+
+        var canSeePending = currentUser.IsAdmin || ev.CreatorUserId == currentUser.Id;
         if (!canSeePending)
         {
             var isManager = (await Repository.GetBySearchModel(
                 new ParticipantSearchModel { EventId = eventId, UserId = currentUser.Id, IsManager = true }))
                 .Any();
+
             canSeePending = isManager;
         }
 
@@ -109,5 +116,36 @@ public class ParticipantService(
 
         var participants = await GetBySearchModel(filter);
         return participants.ToList();
+    }
+
+    public async Task RemoveParticipant(Guid eventId, Guid userId, User currentUser)
+    {
+        var participant = (await Repository.GetBySearchModel(
+            new ParticipantSearchModel { EventId = eventId, UserId = userId }))
+            .SingleOrDefault();
+
+        if (participant == null)
+        {
+            throw new NotFoundException();
+        }
+
+        var ev = await eventRepository.Get(eventId);
+        if (ev == null)
+        {
+            throw new NotFoundException();
+        }
+
+        var existingParticipants = (await Repository.GetBySearchModel(
+            new ParticipantSearchModel { EventId = eventId })).ToList();
+
+        var isCurrentUserEventManager = existingParticipants
+            .Any(p => p.UserId == currentUser.Id && p.IsManager);
+
+        if (ev.CreatorUserId != currentUser.Id && !isCurrentUserEventManager && !currentUser.IsAdmin)
+        {
+            throw new CustomException("You do not have permission to remove this participant.");
+        }
+
+        await DeleteById(participant.Id, currentUser);
     }
 }

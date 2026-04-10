@@ -1,4 +1,3 @@
-
 using DAL.Filters;
 using DAL.Models;
 
@@ -10,4 +9,5 @@ public interface IParticipantService : IEntitiesService<EventParticipant, Partic
         IReadOnlyList<EventParticipant> participants, User currentUser);
     Task<IReadOnlyList<EventParticipant>> GetParticipantsForEvent(Guid eventId, User currentUser);
     Task SetInvitationStatus(Guid eventId, Guid userId, bool hasAccepted, User currentUser);
+    Task RemoveParticipant(Guid eventId, Guid userId, User currentUser);
 }
