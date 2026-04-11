@@ -62,7 +62,10 @@ namespace API.Controllers
                 item.EventId = eventId;
             }
 
-            var created = await itemService.CreateMultipleAsync(items, CurrentUserService.CurrentUser!.Id);
+            var created = await itemService.CreateMultipleAsync(
+                items,
+                CurrentUserService.CurrentUser!.Id);
+
             var response = mapper.Map<IEnumerable<ItemResponseModel>>(created);
 
             return Ok(response);
@@ -98,21 +101,17 @@ namespace API.Controllers
         [HttpDelete("{eventId:guid}/items")]
         public async Task<IActionResult> DeleteItems(
             Guid eventId,
-            [FromQuery] Guid[]? itemIds,
-            [FromQuery] string? name)
+            [FromQuery] Guid[]? itemIds)
         {
             var currentUser = CurrentUserService.CurrentUser
                               ?? throw new UnauthorizedAccessException();
 
-            await itemService.Delete(
-                eventId: eventId,
-                itemIds: itemIds,
-                name: name,
-                currentUser: currentUser
-            );
+            if (itemIds == null || itemIds.Length == 0)
+                return BadRequest("At least one itemId must be provided.");
+
+            await itemService.Delete(eventId, itemIds, currentUser);
 
             return NoContent();
         }
     }
 }
-        
