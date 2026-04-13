@@ -6,7 +6,7 @@ public class Item : BaseEntity
     public bool IsOptional { get; set; }
     public bool? HasAccepted { get; set; }
     public  Guid EventId { get; set; }
-    public Event Event { get; set; } 
+    public Event? Event { get; set; } 
     public  Guid CreatorUserId { get; set; }
     public  Guid? AssignedUserId {get; set;}
     public User? AssignedUser { get; set; }

@@ -1,4 +1,4 @@
-﻿using API.Models.RequestModels;
+﻿﻿using API.Models.RequestModels;
 using API.Models.ResponseModels;
 using AutoMapper;
 using DAL.Models;
@@ -14,7 +14,8 @@ namespace API.Models.Mapper
             CreateMap<UserRequestModel,User>().ReverseMap();
             CreateMap<EventRequestModel, Event>().ReverseMap();
             CreateMap<EventResponseModel,Event>().ReverseMap();
+            CreateMap<ParticipantRequestModel,EventParticipant>().ReverseMap();
+            CreateMap<ParticipantResponseModel,EventParticipant>().ReverseMap();
         }
     }
 }
-

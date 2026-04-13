@@ -21,7 +21,7 @@ namespace DAL.Helpers
 
             }
 
-            return result;
+            return result!;
         }
 
         public static Expression<Func<T, bool>> AndExpression //check which is better
