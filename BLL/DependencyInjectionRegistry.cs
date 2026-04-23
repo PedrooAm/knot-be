@@ -12,6 +12,7 @@ namespace BLL
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IEventService,EventService>();
             services.AddScoped<IItemService, ItemService>();
+            services.AddScoped<IParticipantService, ParticipantService>();
         }
     }
 }
