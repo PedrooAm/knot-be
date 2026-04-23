@@ -1,9 +1,9 @@
-using BLL.Implementations;
+using System.Linq.Expressions;
+using DAL.Exceptions;
 using DAL.Models;
 using DAL.Repositories.Interfaces;
 using Moq;
 using Xunit;
-using System.Linq.Expressions;
 
 using ItemService = BLL.Implementations.ItemService;
 
@@ -12,79 +12,64 @@ namespace BLL.Test;
 public class ItemTests
 {
     private readonly Mock<IItemRepository> _itemRepoMock;
+    private readonly Mock<IEventRepository> _eventRepoMock;
+    private readonly Mock<IRepository<EventParticipant>> _eventParticipantRepoMock;
     private readonly ItemService _itemService;
 
     public ItemTests()
     {
         _itemRepoMock = new Mock<IItemRepository>();
-        _itemService = new ItemService(_itemRepoMock.Object);
+        _eventRepoMock = new Mock<IEventRepository>();
+        _eventParticipantRepoMock = new Mock<IRepository<EventParticipant>>();
+
+        _itemService = new ItemService(
+            _itemRepoMock.Object,
+            _eventRepoMock.Object,
+            _eventParticipantRepoMock.Object);
     }
     [Fact]
     public async Task GetByEventIdAsync_ShouldReturnItems()
     {
-        // ARRANGE
         var eventId = Guid.NewGuid();
         var items = new List<Item>
         {
             CreateItem(eventId: eventId),
             CreateItem(eventId: eventId)
         };
-
         _itemRepoMock.Setup(x => x.GetByEventIdAsync(eventId))
             .ReturnsAsync(items);
-
-        // ACT
         var result = await _itemService.GetByEventIdAsync(eventId);
-
-        // ASSERT
         Assert.Equal(2, result.Count());
     }
     [Fact]
     public async Task CreateMultipleAsync_ShouldSetCreatorUserId_AndInsertItems()
     {
-        // ARRANGE
         var loggedUserId = Guid.NewGuid();
         var item = CreateItem();
-
-        // ACT
         var result = await _itemService.CreateMultipleAsync(new[] { item }, loggedUserId);
-
-        // ASSERT
         Assert.Single(result);
         Assert.Equal(loggedUserId, result.First().CreatorUserId);
         _itemRepoMock.Verify(x =>
-            x.InsertMultiple(It.IsAny<IEnumerable<Item>>()),
+            x.InsertMultiple(It.IsAny<IEnumerable<Item>>(), true, It.IsAny<CancellationTokenSource?>()),
             Times.Once);
     }
     [Fact]
     public async Task CreateMultipleAsync_WhenAssignedToLoggedUser_ShouldSetHasAcceptedTrue()
     {
-        // ARRANGE
         var loggedUserId = Guid.NewGuid();
         var item = CreateItem(assignedUserId: loggedUserId);
-
-        // ACT
         var result = await _itemService.CreateMultipleAsync(new[] { item }, loggedUserId);
-
-        // ASSERT
         Assert.True(result.First().HasAccepted);
     }
     [Fact]
     public async Task Update_WhenItemExists_ShouldUpdateFields()
     {
-        // ARRANGE
         var itemId = Guid.NewGuid();
         var currentUser = CreateUser(Guid.NewGuid());
-
         var existingItem = CreateItem(id: itemId, name: "Old", amount: 1, isOptional: false);
         var updatedItem = CreateItem(id: itemId, name: "New", amount: 3, isOptional: true);
-
         _itemRepoMock.Setup(x => x.Get(itemId)).ReturnsAsync(existingItem);
-
-        // ACT
         await _itemService.Update(updatedItem, currentUser);
-
-        // ASSERT
         _itemRepoMock.Verify(x => x.Update(
             It.Is<Item>(i =>
                 i.Id == itemId &&
@@ -98,20 +83,13 @@ public class ItemTests
     [Fact]
     public async Task Update_WhenAssigningUser_ShouldSetAssignedUser_AndHasAccepted()
     {
-        // ARRANGE
         var itemId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var currentUser = CreateUser(userId);
-
         var existingItem = CreateItem(id: itemId);
         var updatedItem = CreateItem(id: itemId, assignedUserId: userId);
-
         _itemRepoMock.Setup(x => x.Get(itemId)).ReturnsAsync(existingItem);
-
-        // ACT
         await _itemService.Update(updatedItem, currentUser);
-
-        // ASSERT
         _itemRepoMock.Verify(x => x.Update(
             It.Is<Item>(i =>
                 i.Id == itemId &&
@@ -122,39 +100,30 @@ public class ItemTests
             Times.Once);
     }
     [Fact]
-    public async Task AcceptAsync_WhenUserIsAssigned_ShouldSetHasAcceptedTrue()
+    public async Task SetStatusAsync_WhenAccepted_ShouldSetHasAcceptedTrue()
     {
-        // ARRANGE
         var itemId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var item = CreateItem(id: itemId, assignedUserId: userId, hasAccepted: false);
-
         _itemRepoMock.Setup(x => x.Get(itemId)).ReturnsAsync(item);
-
-        // ACT
-        await _itemService.AcceptAsync(itemId, userId);
-
-        // ASSERT
+        await _itemService.SetStatusAsync(itemId, true, userId);
         _itemRepoMock.Verify(x => x.Update(
-            It.Is<Item>(i => i.Id == itemId && i.HasAccepted == true),
+            It.Is<Item>(i =>
+                i.Id == itemId &&
+                i.HasAccepted == true &&
+                i.AssignedUserId == userId),
             true,
             It.IsAny<CancellationTokenSource?>()),
             Times.Once);
     }
     [Fact]
-    public async Task DeclineAsync_WhenUserIsAssigned_ShouldClearAssignment()
+    public async Task SetStatusAsync_WhenDeclined_ShouldClearAssignment()
     {
-        // ARRANGE
         var itemId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var item = CreateItem(id: itemId, assignedUserId: userId, hasAccepted: true);
-
         _itemRepoMock.Setup(x => x.Get(itemId)).ReturnsAsync(item);
-
-        // ACT
-        await _itemService.DeclineAsync(itemId, userId);
-
-        // ASSERT
+        await _itemService.SetStatusAsync(itemId, false, userId);
         _itemRepoMock.Verify(x => x.Update(
             It.Is<Item>(i =>
                 i.Id == itemId &&
@@ -165,90 +134,102 @@ public class ItemTests
             Times.Once);
     }
     [Fact]
-    public async Task SetStatusAsync_WhenUserIsNotAssigned_ShouldThrowUnauthorized()
+    public async Task SetStatusAsync_WhenUserIsNotAssigned_ShouldThrowCustomException()
     {
-        // ARRANGE
         var itemId = Guid.NewGuid();
         var loggedUserId = Guid.NewGuid();
         var otherUserId = Guid.NewGuid();
         var item = CreateItem(id: itemId, assignedUserId: otherUserId);
-
         _itemRepoMock.Setup(x => x.Get(itemId)).ReturnsAsync(item);
-
-        // ACT & ASSERT
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+        await Assert.ThrowsAsync<CustomException>(() =>
             _itemService.SetStatusAsync(itemId, true, loggedUserId));
     }
+
     [Fact]
     public async Task Delete_WhenCurrentUserIsNull_ShouldThrowArgumentNullException()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() =>
-            _itemService.Delete(new[] { Guid.NewGuid() }, null));
+            _itemService.Delete(Guid.NewGuid(), new[] { Guid.NewGuid() }, null!));
     }
     [Fact]
-    public async Task Delete_WhenListIsEmpty_ShouldNotCallRepository()
+    public async Task Delete_WhenItemIdsAreEmpty_ShouldThrowArgumentException()
     {
-        // ARRANGE
         var currentUser = CreateUser(Guid.NewGuid());
-
-        // ACT
-        await _itemService.Delete(Array.Empty<Guid>(), currentUser);
-
-        // ASSERT
-        _itemRepoMock.Verify(x =>
-            x.DeleteMultipleLeafType(It.IsAny<Expression<Func<Item, bool>>>(), It.IsAny<CancellationTokenSource?>()),
-            Times.Never);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _itemService.Delete(Guid.NewGuid(), Array.Empty<Guid>(), currentUser));
     }
     [Fact]
-    public async Task Delete_WhenItemDoesNotExist_ShouldThrowKeyNotFoundException()
+    public async Task Delete_WhenEventDoesNotExist_ShouldThrowKeyNotFoundException()
     {
-        // ARRANGE
-        var itemId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var currentUser = CreateUser(Guid.NewGuid());
-
-        _itemRepoMock.Setup(x => x.Get(itemId)).ReturnsAsync((Item?)null);
-
-        // ACT & ASSERT
+        _eventRepoMock.Setup(x => x.Get(eventId)).ReturnsAsync((Event?)null);
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            _itemService.Delete(new[] { itemId }, currentUser));
+            _itemService.Delete(eventId, new[] { Guid.NewGuid() }, currentUser));
     }
     [Fact]
-    public async Task Delete_WhenUserDoesNotOwnItem_ShouldThrowUnauthorized()
+    public async Task Delete_WhenUserIsNotAuthorized_ShouldThrowCustomException()
     {
-        // ARRANGE
+        var eventId = Guid.NewGuid();
         var currentUser = CreateUser(Guid.NewGuid());
-        var itemId = Guid.NewGuid();
-
-        _itemRepoMock.Setup(x => x.Get(itemId))
-            .ReturnsAsync(CreateItem(id: itemId, creatorUserId: Guid.NewGuid()));
-
-        // ACT & ASSERT
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            _itemService.Delete(new[] { itemId }, currentUser));
+        var existingEvent = CreateEvent(eventId, Guid.NewGuid());
+        _eventRepoMock.Setup(x => x.Get(eventId)).ReturnsAsync(existingEvent);
+        _eventParticipantRepoMock
+            .Setup(x => x.AnyWhere(
+                It.IsAny<Expression<Func<EventParticipant, bool>>>(),
+                It.IsAny<CancellationTokenSource?>()))
+            .ReturnsAsync(false);
+        await Assert.ThrowsAsync<CustomException>(() =>
+            _itemService.Delete(eventId, new[] { Guid.NewGuid() }, currentUser));
     }
     [Fact]
-    public async Task Delete_WhenUserOwnsItems_ShouldCallRepository()
+    public async Task Delete_WhenUserIsAdmin_ShouldCallRepository()
     {
-        // ARRANGE
-        var currentUserId = Guid.NewGuid();
-        var currentUser = CreateUser(currentUserId);
-
-        var itemId = Guid.NewGuid();
-
-        _itemRepoMock.Setup(x => x.Get(itemId))
-            .ReturnsAsync(CreateItem(id: itemId, creatorUserId: currentUserId));
-
-        // ACT
-        await _itemService.Delete(new[] { itemId }, currentUser);
-
-        // ASSERT
+        var eventId = Guid.NewGuid();
+        var currentUser = CreateUser(Guid.NewGuid(), isAdmin: true);
+        var existingEvent = CreateEvent(eventId, Guid.NewGuid());
+        _eventRepoMock.Setup(x => x.Get(eventId)).ReturnsAsync(existingEvent);
+        await _itemService.Delete(eventId, new[] { Guid.NewGuid() }, currentUser);
         _itemRepoMock.Verify(x =>
             x.DeleteMultipleLeafType(
                 It.IsAny<Expression<Func<Item, bool>>>(),
                 It.IsAny<CancellationTokenSource?>()),
             Times.Once);
     }
-    // HELPERS
+    [Fact]
+    public async Task Delete_WhenUserIsEventCreator_ShouldCallRepository()
+    {
+        var eventId = Guid.NewGuid();
+        var currentUserId = Guid.NewGuid();
+        var currentUser = CreateUser(currentUserId);
+        var existingEvent = CreateEvent(eventId, currentUserId);
+        _eventRepoMock.Setup(x => x.Get(eventId)).ReturnsAsync(existingEvent);
+        await _itemService.Delete(eventId, new[] { Guid.NewGuid() }, currentUser);
+        _itemRepoMock.Verify(x =>
+            x.DeleteMultipleLeafType(
+                It.IsAny<Expression<Func<Item, bool>>>(),
+                It.IsAny<CancellationTokenSource?>()),
+            Times.Once);
+    }
+    [Fact]
+    public async Task Delete_WhenUserIsManager_ShouldCallRepository()
+    {
+        var eventId = Guid.NewGuid();
+        var currentUser = CreateUser(Guid.NewGuid());
+        var existingEvent = CreateEvent(eventId, Guid.NewGuid());
+        _eventRepoMock.Setup(x => x.Get(eventId)).ReturnsAsync(existingEvent);
+        _eventParticipantRepoMock
+            .Setup(x => x.AnyWhere(
+                It.IsAny<Expression<Func<EventParticipant, bool>>>(),
+                It.IsAny<CancellationTokenSource?>()))
+            .ReturnsAsync(true);
+        await _itemService.Delete(eventId, new[] { Guid.NewGuid() }, currentUser);
+        _itemRepoMock.Verify(x =>
+            x.DeleteMultipleLeafType(
+                It.IsAny<Expression<Func<Item, bool>>>(),
+                It.IsAny<CancellationTokenSource?>()),
+            Times.Once);
+    }
     private static Item CreateItem(
         Guid? id = null,
         string name = "Item",
@@ -271,8 +252,23 @@ public class ItemTests
             EventId = eventId ?? Guid.NewGuid(),
             Event = null!
         };
-    } 
-    private static User CreateUser(Guid id)
+    }
+    private static Event CreateEvent(Guid eventId, Guid creatorUserId)
+    {
+        return new Event
+        {
+            Id = eventId,
+            Title = "Event",
+            Description = "Description",
+            Location = "Location",
+            StartDate = DateTime.UtcNow,
+            EndDate = DateTime.UtcNow.AddDays(1),
+            CreatorUserId = creatorUserId,
+            Items = new List<Item>(),
+            Participants = new List<EventParticipant>()
+        };
+    }
+    private static User CreateUser(Guid id, bool isAdmin = false)
     {
         return new User
         {
@@ -283,7 +279,8 @@ public class ItemTests
             PasswordHash = Array.Empty<byte>(),
             PasswordSalt = Array.Empty<byte>(),
             Initials = "TU",
-            Color = "blue"
+            Color = "blue",
+            IsAdmin = isAdmin
         };
     }
 }
