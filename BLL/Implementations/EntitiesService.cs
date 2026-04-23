@@ -22,9 +22,10 @@ namespace BLL.Implementations
         {
             var entity = await Get(id);
 
-            await Delete(entity!, currentUser, token);
+            await Delete(entity, currentUser, token);
         }
-        public virtual Task Delete(IEnumerable<Guid> itemIds, User? currentUser = null, CancellationTokenSource? token = null)
+        public virtual Task Delete(Guid eventId, IEnumerable<Guid> itemIds, User? currentUser = null,
+            CancellationTokenSource? token = null)
         {
             throw new NotImplementedException();
         }
