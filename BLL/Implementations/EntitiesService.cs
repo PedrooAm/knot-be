@@ -24,12 +24,7 @@ namespace BLL.Implementations
 
             await Delete(entity, currentUser, token);
         }
-        public virtual Task Delete(Guid eventId, IEnumerable<Guid> itemIds, User? currentUser = null,
-            CancellationTokenSource? token = null)
-        {
-            throw new NotImplementedException();
-        }
-
+      
         public virtual async Task<T?> Get(Guid id)
         {
             return await Repository.Get(id);
@@ -86,9 +81,5 @@ namespace BLL.Implementations
         {
         }
 
-        public virtual Task Delete(Guid eventId, Guid[]? itemIds, string? name, User currentUser)
-        {
-            throw new NotImplementedException();
-        }
     }
 }
