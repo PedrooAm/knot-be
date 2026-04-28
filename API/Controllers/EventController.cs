@@ -5,16 +5,100 @@ using AutoMapper;
 using BLL.Interfaces;
 using DAL.Filters;
 using DAL.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-namespace API.Controllers;
+namespace API.Controllers
 
-public class EventController(
-    IEventService eventService,
-    IParticipantService participantService,
-    IMapper mapper,
-    ICurrentUserService currentUserService): GenericController<Event, EventRequestModel, EventResponseModel, EventSearchModel>
-    (eventService, mapper,currentUserService)
 {
+    /// <summary>
+    /// Controller responsible for managing events and their related items.
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
+    public class EventController(
+        IEventService eventService,
+        IItemService itemService,
+        IParticipantService participantService,
+        IMapper mapper,
+        ICurrentUserService currentUserService)
+        : GenericController<Event, EventRequestModel, EventResponseModel, EventSearchModel>(
+            eventService, mapper, currentUserService)
+    {
+        /// <summary>
+        /// Retrieves all items associated with a specific event.
+        /// </summary>
+        [HttpGet("{eventId:guid}/items")]
+        public async Task<IActionResult> GetItemsByEvent(Guid eventId)
+        {
+            var items = await itemService.GetByEventIdAsync(eventId);
+            var response = mapper.Map<IEnumerable<ItemResponseModel>>(items);
+
+            return Ok(response);
+        }
+        /// <summary>
+        /// Adds multiple items to a specific event.
+        /// </summary>
+        [HttpPost("{eventId:guid}/items")]
+        public async Task<IActionResult> AddItemsToEvent(
+            Guid eventId,
+            [FromBody] IEnumerable<ItemRequestModel> requests)
+        {
+            var items = mapper.Map<IEnumerable<Item>>(requests).ToList();
+
+            foreach (var item in items)
+            {
+                item.EventId = eventId;
+            }
+
+            var created = await itemService.CreateMultipleAsync(items, CurrentUserService.CurrentUser!.Id);
+            var response = mapper.Map<IEnumerable<ItemResponseModel>>(created);
+
+            return Ok(response);
+        }
+        /// <summary>
+        /// Sets the acceptance status of a specific item.
+        /// </summary>
+        [HttpPatch("{eventId:guid}/items/{itemId:guid}/status")]
+        public async Task<IActionResult> SetItemStatus(Guid eventId, Guid itemId, [FromQuery] bool accepted)
+        {
+            await itemService.SetStatusAsync(itemId, accepted, CurrentUserService.CurrentUser!.Id);
+            return NoContent();
+        }
+        /// <summary>
+        /// Updates an existing item, including its assigned user if provided.
+        /// </summary>
+        [HttpPatch("{eventId:guid}/items/{itemId:guid}")]
+        public async Task<IActionResult> UpdateItem(Guid eventId, Guid itemId, [FromBody] ItemRequestModel request)
+        {
+            var item = mapper.Map<Item>(request);
+            item.Id = itemId;
+            item.EventId = eventId;
+
+            await itemService.Update(item, CurrentUserService.CurrentUser);
+            return NoContent();
+        }
+        /// <summary>
+        /// Deletes multiple items from a specific event.
+        /// </summary>
+        [HttpDelete("{eventId:guid}/items")]
+        public async Task<IActionResult> DeleteItems(
+            Guid eventId,
+            [FromQuery] Guid[]? itemIds,
+            [FromQuery] string? name)
+        {
+            var currentUser = CurrentUserService.CurrentUser
+                              ?? throw new UnauthorizedAccessException();
+
+            await itemService.Delete(
+                eventId: eventId,
+                itemIds: itemIds,
+                name: name,
+                currentUser: currentUser
+            );
+
+            return NoContent();
+        }
     /// <summary>
     /// invite participants by EventId
     /// </summary>
@@ -45,11 +129,11 @@ public class EventController(
         var response = Mapper.Map<IEnumerable<EventResponseModel>>(events);
         return Ok(response);
     }
-/// <summary>
-/// Get Participants by event Id
-/// </summary>
-/// <param name="eventId"></param>
-/// <returns></returns>
+    /// <summary>
+    /// Get Participants by event Id
+    /// </summary>
+    /// <param name="eventId"></param>
+    /// <returns></returns>
     [HttpGet("{eventId}/participants")]
     public async Task<ActionResult<IEnumerable<ParticipantResponseModel>>> GetParticipants(Guid eventId)
     {
@@ -57,13 +141,13 @@ public class EventController(
         var response = Mapper.Map<IEnumerable<ParticipantResponseModel>>(participants);
         return Ok(response);
     }
-/// <summary>
-/// Accept the invite(true for yes and false for no)
-/// </summary>
-/// <param name="eventId"></param>
-/// <param name="userId"></param>
-/// <param name="hasAccepted"></param>
-/// <returns></returns>
+    /// <summary>
+    /// Accept the invite(true for yes and false for no)
+    /// </summary>
+    /// <param name="eventId"></param>
+    /// <param name="userId"></param>
+    /// <param name="hasAccepted"></param>
+    /// <returns></returns>
     [HttpPatch("{eventId}/participants/{userId:guid}")]
     public async Task<IActionResult> SetInvitationStatus(Guid eventId, Guid userId,[FromBody] bool hasAccepted)
     {
@@ -71,18 +155,18 @@ public class EventController(
 
         return NoContent();
     }
-
-/// <summary>
-/// Delete participants by id
-/// </summary>
-/// <param name="eventId"></param>
-/// <param name="userId"></param>
-/// <returns></returns>
-    [HttpDelete("{eventId}/participants/{userId:guid}")]
-    public async Task<IActionResult> RemoveParticipants(Guid eventId, Guid userId)
-    {
-        await participantService.RemoveParticipant(eventId, userId, CurrentUserService.CurrentUser!);
-        
-        return NoContent();
-    }
+    /// <summary>
+    /// Delete participants by id
+    /// </summary>
+    /// <param name="eventId"></param>
+    /// <param name="userId"></param>
+    /// <returns></returns>
+        [HttpDelete("{eventId}/participants/{userId:guid}")]
+        public async Task<IActionResult> RemoveParticipants(Guid eventId, Guid userId)
+        {
+            await participantService.RemoveParticipant(eventId, userId, CurrentUserService.CurrentUser!);
+            
+            return NoContent();
+        }
+}
 }

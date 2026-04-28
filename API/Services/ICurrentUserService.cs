@@ -6,7 +6,7 @@ namespace API.Services
 {
     public interface ICurrentUserService
     {
-        User? CurrentUser { get; }
+        User CurrentUser { get; }
         Task AuthenticateUser(ClaimsPrincipal claimsPrincipal);
     }
 }

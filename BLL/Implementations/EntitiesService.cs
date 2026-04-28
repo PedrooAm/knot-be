@@ -22,9 +22,9 @@ namespace BLL.Implementations
         {
             var entity = await Get(id);
 
-            await Delete(entity!, currentUser, token);
+            await Delete(entity, currentUser, token);
         }
-
+      
         public virtual async Task<T?> Get(Guid id)
         {
             return await Repository.Get(id);
@@ -80,5 +80,6 @@ namespace BLL.Implementations
         protected virtual async Task FinishInsert(T entity)
         {
         }
+
     }
 }

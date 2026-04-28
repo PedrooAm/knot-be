@@ -26,11 +26,12 @@ namespace DAL
                 services.AddDbContextFactory<DbContext>(options =>
                     options.UseSqlServer(
                         configuration.GetConnectionString("DefaultConnection"),
-                         x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+                        x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
             }
 
-            services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+            services.AddScoped(typeof(IRepository<>), typeof(Repository<>)); 
             services.AddScoped<IEventRepository, EventRepository>();
+            services.AddScoped<IItemRepository, ItemRepository>(); 
         }
     }
 }

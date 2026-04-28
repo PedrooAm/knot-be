@@ -12,6 +12,6 @@ public class Event : BaseEntity
     public bool CanGuestsInvite { get; set; }   
     public Guid CreatorUserId { get; set; }
     public User? CreatorUser { get; set; }
-    public ICollection<Item>? Items { get; set; }
-    public ICollection<EventParticipant>? Participants { get; set; } 
+    public ICollection<Item> Items { get; set; }
+    public ICollection<EventParticipant> Participants { get; set; } 
 }

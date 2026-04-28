@@ -8,7 +8,6 @@ namespace API.Services
     public class CurrentUserService(IUserService userService) : ICurrentUserService
     {
         public User? CurrentUser { get; private set; }
-
         public async Task AuthenticateUser(ClaimsPrincipal? claimsPrincipal)
         {
             if (claimsPrincipal is { Identity.IsAuthenticated: true })
@@ -16,7 +15,6 @@ namespace API.Services
                 CurrentUser = await SetCurrentUser(claimsPrincipal);
             }
         }
-
         private async Task<User> SetCurrentUser(ClaimsPrincipal claimsPrincipal)
         {
             var emailClaim = claimsPrincipal.FindFirst(ClaimTypes.Email);
@@ -39,7 +37,6 @@ namespace API.Services
                 PasswordHash = [],
                 PasswordSalt = [],
             };
-
             return authUser;
 
         }

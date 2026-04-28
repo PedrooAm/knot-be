@@ -1,5 +1,4 @@
 namespace API.Models.ResponseModels;
-
 public class ParticipantResponseModel
 {
     public Guid UserId { get; set; }
@@ -7,3 +6,4 @@ public class ParticipantResponseModel
     public bool IsManager { get; set; }
     
 }
+ 

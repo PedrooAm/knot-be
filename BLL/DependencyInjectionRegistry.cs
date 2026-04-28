@@ -11,6 +11,7 @@ namespace BLL
             services.AddScoped(typeof(IEntitiesService<,>), typeof(EntitiesService<,>));
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IEventService,EventService>();
+            services.AddScoped<IItemService, ItemService>();
             services.AddScoped<IParticipantService, ParticipantService>();
         }
     }
