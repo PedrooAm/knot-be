@@ -33,7 +33,6 @@ namespace API.Services
                 IsAdmin = user.IsAdmin,
                 Email = user.Email,
                 Initials = user.Initials,
-                Password = string.Empty,
                 PasswordHash = [],
                 PasswordSalt = [],
             };

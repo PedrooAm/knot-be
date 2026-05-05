@@ -318,7 +318,6 @@ public class ItemTests
             Id = id,
             Name = "Test User",
             Email = "test@test.com",
-            Password = "password",
             PasswordHash = Array.Empty<byte>(),
             PasswordSalt = Array.Empty<byte>(),
             Initials = "TU",
