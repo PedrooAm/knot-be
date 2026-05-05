@@ -21,10 +21,59 @@ namespace API.Controllers
         IItemService itemService,
         IParticipantService participantService,
         IMapper mapper,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IWebHostEnvironment webHostEnvironment)
         : GenericController<Event, EventRequestModel, EventResponseModel, EventSearchModel>(
             eventService, mapper, currentUserService)
     {
+        private const long MaxImageSizeInBytes = 5 * 1024 * 1024;
+        private static readonly Dictionary<string, string> AllowedImageContentTypes = new()
+        {
+            ["image/jpeg"] = ".jpg",
+            ["image/png"] = ".png",
+        };
+
+        /// <summary>
+        /// Uploads or replaces the image for a specific event.
+        /// </summary>
+        [HttpPost("{eventId:guid}/image")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<EventResponseModel>> UploadImage(Guid eventId, IFormFile image)
+        {
+            if (image.Length == 0)
+            {
+                return BadRequest(new { error = "Image is required." });
+            }
+
+            if (image.Length > MaxImageSizeInBytes)
+            {
+                return BadRequest(new { error = "Image must be 5MB or smaller." });
+            }
+
+            if (!AllowedImageContentTypes.TryGetValue(image.ContentType, out var extension))
+            {
+                return BadRequest(new { error = "Only JPEG, PNG images are allowed." });
+            }
+
+            var fileName = $"{Guid.NewGuid()}{extension}";
+            var uploadDirectory = Path.Combine(webHostEnvironment.WebRootPath ?? "wwwroot", "uploads", "events");
+
+            Directory.CreateDirectory(uploadDirectory);
+
+            var filePath = Path.Combine(uploadDirectory, fileName);
+
+            await using (var stream = System.IO.File.Create(filePath))
+            {
+                await image.CopyToAsync(stream);
+            }
+
+            var imageUrl = $"/uploads/events/{fileName}";
+            var updatedEvent = await eventService.UpdateImageUrl(eventId, imageUrl, CurrentUserService.CurrentUser);
+            var response = Mapper.Map<EventResponseModel>(updatedEvent);
+
+            return Ok(response);
+        }
+
         /// <summary>
         /// Retrieves all items associated with a specific event.
         /// </summary>

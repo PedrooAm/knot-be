@@ -9,8 +9,7 @@ public class UserConfig : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.Property(u => u.Email).HasMaxLength(100);
-        builder.Property(u => u.Password);
-            
+        
         builder.Property(x => x.Initials)
             .HasColumnType("char(2)");
             

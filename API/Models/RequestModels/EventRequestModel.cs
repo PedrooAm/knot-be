@@ -16,7 +16,10 @@ public class EventRequestModel : IValidatableObject
     /// <example>Faro, Portugal</example>
     [Required(AllowEmptyStrings = false)]
     public string Location { get; set; } = string.Empty;
-
+    
+    [StringLength(500)]
+    public string? ImageUrl { get; set; }
+    
     /// <example>2026-06-15T18:00:00</example>
     [Required]
     public DateTime StartDate { get; set; }

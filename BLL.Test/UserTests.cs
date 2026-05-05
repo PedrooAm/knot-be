@@ -26,7 +26,6 @@ public sealed class UserTests
             Id = _userId,
             Name = "Joe Smith",
             Email = "joesmith@gmail.com",
-            Password = "Some-password",
             PasswordHash = [],
             PasswordSalt = [],
             IsAdmin = true,
@@ -85,7 +84,6 @@ public sealed class UserTests
             Id = Guid.NewGuid(),
             Name = "Jane Doe",
             Email = "jane.doe@example.com",
-            Password = "Other-password",
             PasswordHash = [],
             PasswordSalt = [],
             IsAdmin = false,
@@ -166,7 +164,6 @@ public sealed class UserTests
             Email = _user.Email,
             Initials = "NN",
             Color = "#FFFFFF",
-            Password = string.Empty,
             PasswordHash = [],
             PasswordSalt = []
         };
