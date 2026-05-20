@@ -95,6 +95,7 @@ namespace API.Controllers
         {
             List<Claim> claims =
             [
+                new Claim(ClaimTypes.NameIdentifier, userApi.Id.ToString()),
                 new Claim(ClaimTypes.Name, userApi.Name),
                 new Claim(ClaimTypes.Email, userApi.Email)
             ];
