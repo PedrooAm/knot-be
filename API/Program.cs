@@ -96,20 +96,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-app.UseHttpsRedirection();
-
 app.UseAuthentication();
-
 app.UseAuthorization();
 
 app.UseCurrentUserMiddleware();
-
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.MapControllers();
-
 app.MapFallbackToFile("/index.html");
+
+app.UseHttpsRedirection();
 
 using (var scope = app.Services.CreateScope())
 {
