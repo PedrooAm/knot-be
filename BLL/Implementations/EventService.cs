@@ -75,6 +75,13 @@ public class EventService(IEventRepository repository)
         if (string.IsNullOrWhiteSpace(entity.Location))
         {
             throw new CustomException("Location is required.");
+            
+        }
+
+        if (entity.StartDate < DateTime.UtcNow)
+        {
+            throw new CustomException("StartDate cannot be in the past.");
+
         }
 
         if (entity.StartDate >= entity.EndDate)
