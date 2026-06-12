@@ -178,6 +178,8 @@ namespace API.Controllers
         var response = Mapper.Map<IEnumerable<EventResponseModel>>(events);
         return Ok(response);
     }
+    
+    
     /// <summary>
     /// Get Participants by event Id
     /// </summary>
