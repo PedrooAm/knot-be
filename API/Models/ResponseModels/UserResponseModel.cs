@@ -2,6 +2,7 @@ namespace API.Models.ResponseModels;
 
 public class UserResponseModel
 {
+    public Guid Id { get; set; }
     /// <example>Joe Smith</example>
     public required string Name { get; set; }
     /// <example>Email@outlook.com</example>
