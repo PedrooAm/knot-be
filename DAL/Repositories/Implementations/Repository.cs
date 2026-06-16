@@ -233,5 +233,10 @@ namespace DAL.Repositories.Implementations
                 await DbContext.SaveChangesAsync();
             }
         }
+
+        public Task<int> CountAsync()
+        {
+            throw new NotImplementedException();
+        }
     }
 }

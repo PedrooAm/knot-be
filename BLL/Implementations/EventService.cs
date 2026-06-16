@@ -14,6 +14,17 @@ public class EventService(IEventRepository repository)
         return repository.GetByParticipantUserId(userId);
     }
 
+    public async Task<Event> UpdateImageUrl(Guid eventId, string imageUrl, User? currentUser)
+    {
+        var existingEvent = await GetValidation(eventId, currentUser, "update");
+
+        existingEvent.ImageUrl = imageUrl;
+
+        await base.Update(existingEvent, currentUser);
+
+        return existingEvent;
+    }
+
     public override async Task Insert(Event entity, User? currentUser = null, CancellationTokenSource? token = null)
     {
         entity.CreatorUserId = currentUser!.Id;
@@ -33,6 +44,7 @@ public class EventService(IEventRepository repository)
         existingEvent.Title = entity.Title;
         existingEvent.Description = entity.Description;
         existingEvent.Location = entity.Location;
+        existingEvent.ImageUrl = entity.ImageUrl;
         existingEvent.StartDate = entity.StartDate;
         existingEvent.EndDate = entity.EndDate;
         existingEvent.Capacity = entity.Capacity;
@@ -63,6 +75,13 @@ public class EventService(IEventRepository repository)
         if (string.IsNullOrWhiteSpace(entity.Location))
         {
             throw new CustomException("Location is required.");
+            
+        }
+
+        if (entity.StartDate < DateTime.UtcNow)
+        {
+            throw new CustomException("StartDate cannot be in the past.");
+
         }
 
         if (entity.StartDate >= entity.EndDate)

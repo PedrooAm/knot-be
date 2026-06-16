@@ -5,4 +5,5 @@ namespace BLL.Interfaces;
 
 public interface IUserService : IEntitiesService<User, UserSearchModel>
 {
+    Task<int> GetCount();
 }

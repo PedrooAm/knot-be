@@ -17,5 +17,6 @@ namespace DAL.Configurations;
             builder.Property(e => e.Description).IsRequired().HasMaxLength(255);
             builder.Property(e => e.Location).IsRequired().HasMaxLength(255);
             builder.Property(e => e.PricePerPerson).HasColumnType("decimal(18, 2)");
+            builder.Property(e => e.ImageUrl).HasMaxLength(500);
         }
     }

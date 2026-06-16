@@ -32,6 +32,8 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
 
         return Ok(Mapper.Map<UserResponseModel>(getEntity));
     }
+    
+    
 
     [HttpPut("{id:guid}")]
     public override async Task<ActionResult> Update(Guid id, [FromBody] UserRequestModel entity)
@@ -45,6 +47,13 @@ public class UserController(IUserService userService, IMapper mapper, ICurrentUs
 
         return await base.Update(id, entity);
     }
+    
+     [HttpGet("count")]
+     public async Task<ActionResult<int>>Count()
+     {
+         var totalUsers = await userService.GetCount();
+         return Ok(totalUsers);
+     }
 
     [HttpDelete("{id:guid}")]
     public override async Task<ActionResult> DeleteById(Guid id)

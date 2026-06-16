@@ -31,5 +31,6 @@ namespace DAL.Repositories.Interfaces
         Task<int> DeleteMultipleLeafType(Expression<Func<T, bool>> expression,
             CancellationTokenSource? token = null);
         Task SaveChangesAsync(CancellationTokenSource? token = null);
+        Task<int> CountAsync();
     }
 }
